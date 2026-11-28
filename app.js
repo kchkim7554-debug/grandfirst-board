@@ -1677,12 +1677,13 @@ var App = (function () {
   /* 2026-11-28 사용자 요청 — 구역별 게시·제거 체크도 관리자 전용으로 잠갔다.
      비관리자(경비원·조회) 화면에서는 기록 상태만 그대로 보여 주고,
      누르면 저장하지 않고 관리자 인증 안내만 띄운다. */
-  function chkLocked(n, kind, zone, team, cls, glyph, nameText, tip) {
+  function chkLocked(n, kind, zone, team, cls, glyph, nameText, tip, tmText) {
     return '<button class="chk ' + cls + ' lock" data-act="chk-lock"' +
       ' data-id="' + esc(n.id) + '" data-kind="' + kind + '" data-zone="' + zone + '" data-team="' + team + '"' +
       ' aria-label="' + esc(zoneShort(zone) + " " + tip + " · 관리자 전용") + '">' +
       '<span class="box">' + glyph + '</span><span class="zn">🔒 ' + esc(zoneShort(zone)) + '</span>' +
-      '<span class="nm">' + esc(nameText) + "</span></button>";
+      '<span class="nm">' + esc(nameText) + "</span>" +
+      (tmText ? '<span class="tm">' + esc(tmText) + "</span>" : "") + "</button>";
   }
   function chkCell(n, kind, zone, team) {
     var zs = applicableZones(n);
@@ -1698,13 +1699,13 @@ var App = (function () {
         '<span class="nm">' + esc(EXT_LABEL) + "</span></div>";
     }
     if (st && (checkedTeam === team || (!checkedTeam && team === "A"))) {
-      /* 실제 작업자가 담당자와 다르면 「김기춘 대행」으로 보인다 (2026-11-29) */
+      /* 실제 작업자가 담당자와 다르면 「김기춘 대행」으로 보인다 (2026-11-29) — 이름과 시각은 두 줄 */
       var who = workerLabel(st) || gname;
       var when = tsText(st.at).slice(-5);
-      if (!isAdmin()) return chkLocked(n, kind, zone, team, "on", "☑", who + " " + when, who + " " + (kind === "attach" ? "게시" : "제거") + " 완료");
+      if (!isAdmin()) return chkLocked(n, kind, zone, team, "on", "☑", who, who + " " + (kind === "attach" ? "게시" : "제거") + " 완료", when);
       return '<button class="chk on" data-act="chk-undo" data-id="' + esc(n.id) + '" data-kind="' + kind + '" data-zone="' + zone + '" data-team="' + team + '">' +
         '<span class="box">☑</span><span class="zn">' + esc(zoneShort(zone)) + "</span>" +
-        '<span class="nm">' + esc(who) + " " + when + "</span></button>";
+        '<span class="nm">' + esc(who) + '</span><span class="tm">' + when + "</span></button>";
     }
     if (!isAdmin()) return chkLocked(n, kind, zone, team, "off", "☐", gname || "-", kind === "attach" ? "게시 체크" : "제거 체크");
     return '<button class="chk off" data-act="chk" data-id="' + esc(n.id) + '" data-kind="' + kind + '" data-zone="' + zone + '" data-team="' + team + '">' +
@@ -1729,13 +1730,13 @@ var App = (function () {
         : (postedExt ? "게시도 " + EXT_LABEL + " · 누르면 " + EXT_LABEL + " " + verb : EXT_LABEL + "로 " + verb);
     if (!isAdmin()) {
       return chkLocked(n, kind, zone, "EXT", cls, (on || other ? "☑" : "☐"),
-        (on ? EXT_LABEL : other ? (st.by || "담당") : EXT_LABEL), tip);
+        (on ? EXT_LABEL : other ? (workerLabel(st) || "담당자") : EXT_LABEL), tip);
     }
     return '<button class="chk ' + cls + '" data-act="chk-ext"' +
       ' data-id="' + esc(n.id) + '" data-kind="' + kind + '" data-zone="' + zone + '"' +
       ' aria-label="' + esc(zoneShort(zone) + " " + tip) + '">' +
       '<span class="box">' + (on || other ? "☑" : "☐") + '</span><span class="zn">' + esc(zoneShort(zone)) + "</span>" +
-      '<span class="nm">' + esc(on ? EXT_LABEL : other ? (st.by || "담당") : EXT_LABEL) + "</span></button>";
+      '<span class="nm">' + esc(on ? EXT_LABEL : other ? (workerLabel(st) || "담당자") : EXT_LABEL) + "</span></button>";
   }
   /* ---------- 실제 작업자 지정 줄 (관리자 카드 전용) ----------
      카드에서 「작업자」를 한 명 고르면 그 카드의 구역 체크가 그 사람 이름(대행)으로 기록된다.
@@ -1759,8 +1760,8 @@ var App = (function () {
     var pick = workerPick(n.id, kind);
     var h = workerChipsHtml("w-set", n.id, kind, pick);
     if (pick) {
-      h += '<div class="wcur">이 카드는 <b>' + esc(pick) + '</b> 님으로 기록합니다 — 담당자와 다르면 「대행」으로 표시됩니다.' +
-        (workerPickExplicit(n.id, kind) ? "" : " <span style=\"opacity:.75\">(오늘 기본 작업자 · 「담당자」를 누르면 이 카드만 되돌립니다)</span>") +
+      h += '<div class="wcur">이 카드는 <b>' + esc(pick) + '</b> 님으로 기록 — 담당자와 다르면 「대행」.' +
+        (workerPickExplicit(n.id, kind) ? "" : " <span style=\"opacity:.75\">(오늘 기본 · 「담당자」를 누르면 이 카드만 되돌림)</span>") +
         "</div>";
     }
     return h;
@@ -3641,7 +3642,7 @@ var App = (function () {
         '<table class="itable">' +
         tally.map(function (t) {
           return "<tr><th>" + esc(t.name) +
-            (t.proxy ? " <span style='color:var(--violet);font-weight:800'>대행 " + t.proxy + "</span>" : "") +
+            (t.proxy ? " <span style='color:var(--violet);font-weight:800'>(대행 " + t.proxy + ")</span>" : "") +
             "</th><td>게시 <b>" + t.post + "</b> · 제거 <b>" + t.remove + "</b>건</td></tr>";
         }).join("") + "</table>" +
         '<div class="f-hint" style="margin-top:7px">담당자와 다른 사람이 한 건은 <b>대행</b>으로 따로 셉니다. ' +
