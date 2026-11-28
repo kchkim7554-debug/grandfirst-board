@@ -1737,7 +1737,7 @@ var App = (function () {
     var postedExt = kind === "detach" && isExtRec(zoneCheck(n, "attach", zone));
     var cls = on ? "ext" : other ? "na" : (postedExt ? "off posted-ext" : "off");
     var tip = on ? EXT_LABEL + " " + verb + " 완료"
-      : other ? (st.by || "담당") + " " + verb + " 완료"
+      : other ? (workerLabel(st) || "담당") + " " + verb + " 완료"
         : (postedExt ? "게시도 " + EXT_LABEL + " · 누르면 " + EXT_LABEL + " " + verb : EXT_LABEL + "로 " + verb);
     if (!isAdmin()) {
       return chkLocked(n, kind, zone, "EXT", cls, (on || other ? "☑" : "☐"),
