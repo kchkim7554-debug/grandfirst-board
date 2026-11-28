@@ -86,7 +86,7 @@ console.log("\n[2] 지금 보여 줄 한 주 고르기");
   eq("오늘 12/02 → 이번 주", W.current("2026-12-02").start, "2026-11-30");
   eq("주 첫날 11/30 → 이번 주", W.current("2026-11-30").start, "2026-11-30");
   eq("주 마지막 날 12/06 → 이번 주", W.current("2026-12-06").start, "2026-11-30");
-  eq("아직 오지 않은 주(11/29) → 다음 주", W.current("2026-11-29").start, "2026-11-30");
+  eq("아직 오지 않은 주(11/29)도 그 주를 고른다", W.current("2026-11-29").start, "2026-11-30");
   eq("지난 뒤(12/10) → 가장 최근 주", W.current("2026-12-10").start, "2026-11-30");
 
   var two = clone(WEEK);
@@ -102,7 +102,7 @@ console.log("\n[3] 카드 — 📅 주간일정 알림");
 {
   var h = reset("2026-12-02");
   ok("카드 하나", cnt(h, 'id="weeklyCard"') === 1);
-  ok("제목 — 📅 주간일정 알림", has(h, "📅 주간일정 알림"));
+  ok("제목 — 📅 주간일정 알림", has(h, 'class="wk-ico">📅</span>') && has(h, "주간일정 알림"));
   ok("이번 주 표시", has(h, 'class="wk-tag">이번 주<'));
   ok("기간 줄 · 일정 3건", has(h, "11/30 (월) ~ 12/06 (일) · 일정 3건"), h.slice(0, 400));
   ok("항목 3개", cnt(h, 'class="wk-item"') === 3, String(cnt(h, 'class="wk-item"')));
@@ -132,7 +132,9 @@ console.log("\n[4] 오늘 날짜 줄 강조");
   h = reset("2026-12-03");
   eq("12/03 은 지난 날 둘(12/01·12/02)", cnt(h, 'class="wk-day past"'), 2);
   h = reset("2026-11-29");
-  ok("주 시작 전이면 '다음 주'", has(h, 'class="wk-tag">다음 주<'));
+  ok("주 시작 하루 전(일)은 '이번 주' — 일요일에 받은 이번 주 일정", has(h, 'class="wk-tag">이번 주<'));
+  h = reset("2026-11-28");
+  ok("그 전이면 '다음 주'", has(h, 'class="wk-tag">다음 주<'));
   ok("주가 지나면 '지난 주'", (function () { reset("2026-12-20"); return has(W.html(), 'class="wk-tag">지난 주<'); })());
 }
 

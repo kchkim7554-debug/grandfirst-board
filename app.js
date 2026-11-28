@@ -2957,9 +2957,11 @@ var App = (function () {
     });
     return cur || next || WEEKLY[0] || null;
   }
+  /* 카드 머리의 주 표시 — 일요일에 받은 「이번 주(11/30~)」 일정을 그대로 부르도록,
+     내일 시작하는 주도 「이번 주」로 적는다(기간이 바로 아래에 있어 햇갈리지 않는다) */
   function weeklyTag(w, t) {
     if (!w) return "";
-    if (t < w.start) return "다음 주";
+    if (t < w.start) return diffDays(t, w.start) <= 1 ? "이번 주" : "다음 주";
     if (t > w.end) return "지난 주";
     return "이번 주";
   }
@@ -2997,7 +2999,7 @@ var App = (function () {
     var t = TODAY || todayStr();
     var items = weeklyList(w);
     var h = '<div class="wkcard' + (WK.open ? "" : " closed") + '" id="weeklyCard">' +
-      '<div class="wk-h"><span class="wk-t">📅 ' + esc(w.title || "주간일정 알림") + "</span>" +
+      '<div class="wk-h"><span class="wk-t"><span class="wk-ico">📅</span> ' + esc(w.title || "주간일정 알림") + "</span>" +
       '<span class="wk-tag">' + esc(weeklyTag(w, t)) + "</span>" +
       '<button class="wk-toggle" data-act="wk-toggle" aria-expanded="' + (WK.open ? "true" : "false") +
       '" aria-controls="weeklyBody">' + (WK.open ? "접기" : "펼치기") + "</button></div>" +
