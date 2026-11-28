@@ -157,17 +157,20 @@ console.log("\n[4] 배포·제거 카드 — 작업자 지정 줄");
   eq("담당자로 되돌리기", W.inCard("W1", "attach"), "");
   ok("「담당자」도 이 카드에만 명시적으로 기억된다", W.explicit("W1", "attach") === true);
 
-  /* 오늘 고른 작업자는 오늘 새 카드에도 기본으로 — 다음 날은 담당자로 돌아간다 */
+  /* 일괄 지정은 오늘 전체에만 — 카드 하나에서 고른 사람은 그 카드에만 적용된다 */
   API.setToday("2026-11-30");
   W.clear();
   W.setPick("W1", "attach", "김기춘");
-  eq("같은 날 다른 카드도 그 사람이 기본", W.pick("W9", "attach"), "김기춘");
+  eq("카드 하나에서 고른 사람은 다른 카드로 번지지 않는다", W.pick("W9", "attach"), "");
+  W.setDay("김기춘");
+  eq("일괄 지정하면 같은 날 다른 카드도 그 사람이 기본", W.pick("W9", "attach"), "김기춘");
   var fresh = D.card((function () { var c = clone(N); c.id = "W9"; return c; })(), "attach");
   ok("기본값으로 잡힌 카드는 「오늘 기본」이라고 알려 준다", has(fresh, "오늘 기본"));
   eq("오늘 기본은 명시 선택이 아니다", W.explicit("W9", "attach"), false);
   API.setToday("2026-11-29");
   eq("다음 날은 담당자로 돌아간다", W.pick("W9", "attach"), "");
   API.setToday("2026-11-30");
+  W.setDay("");
   W.clear();
 
   setRole(null);

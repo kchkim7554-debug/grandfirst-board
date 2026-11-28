@@ -74,10 +74,12 @@ var App = (function () {
      담당자가 쉬거나 다른 사람이 대신 게시·제거할 수 있어, 체크할 때 실제 작업자를 고른다.
      WSEL: 게시물+종류별 선택(비어 있으면 「담당자 그대로」), LAST_WORKER: 이 기기에서 마지막으로 고른 사람. */
   var WSEL = {};
-  var LAST_WORKER = "";
+  var LAST_WORKER = "";   /* 칩 순서를 위한 「최근 고른 사람」 */
+  var DAY_WORKER = "";    /* 「오늘 작업자 일괄 지정」으로 정한 오늘의 기본 작업자 */
   var LAST_DAY = "";
   try {
     LAST_WORKER = localStorage.getItem(LS_PREFIX + "lastWorker") || "";
+    DAY_WORKER = localStorage.getItem(LS_PREFIX + "dayWorker") || "";
     LAST_DAY = localStorage.getItem(LS_PREFIX + "lastWorkerDay") || "";
   } catch (e) {}
   var ARCH_FILTER = { date: "all", slot: "all", q: "" };
@@ -804,20 +806,29 @@ var App = (function () {
   function workerPick(id, kind) {
     var k = wKey(id, kind);
     if (Object.prototype.hasOwnProperty.call(WSEL, k)) return WSEL[k];
-    /* 오늘 고른 작업자가 있으면 새 카드도 그 사람을 기본으로 (다음 날은 담당자로 돌아간다) */
-    return (LAST_WORKER && LAST_DAY && LAST_DAY === TODAY) ? LAST_WORKER : "";
+    /* 오늘 일괄 지정한 작업자가 있으면 새 카드도 그 사람을 기본으로 (다음 날은 담당자로 돌아간다) */
+    return (DAY_WORKER && LAST_DAY && LAST_DAY === TODAY) ? DAY_WORKER : "";
   }
+  /* 카드 하나에만 적용 — 다른 카드에는 번지지 않는다(2026-11-29) */
   function setWorkerPick(id, kind, name) {
     var k = wKey(id, kind), v = String(name || "").trim();
     WSEL[k] = v;                       /* 「담당자」도 명시적으로 기억한다(오늘 기본값보다 우선) */
     if (v) {
       LAST_WORKER = v;
-      LAST_DAY = TODAY;
-      try {
-        localStorage.setItem(LS_PREFIX + "lastWorker", v);
-        localStorage.setItem(LS_PREFIX + "lastWorkerDay", LAST_DAY);
-      } catch (e) {}
+      try { localStorage.setItem(LS_PREFIX + "lastWorker", v); } catch (e) {}
     }
+  }
+  /* 「오늘 작업자 일괄 지정」 — 오늘 카드 전체와, 오늘 새로 보이는 카드의 기본값 */
+  function setDayWorker(name) {
+    var v = String(name || "").trim();
+    DAY_WORKER = v;
+    LAST_DAY = v ? TODAY : "";
+    if (v) LAST_WORKER = v;
+    try {
+      localStorage.setItem(LS_PREFIX + "dayWorker", v);
+      localStorage.setItem(LS_PREFIX + "lastWorkerDay", LAST_DAY);
+      if (v) localStorage.setItem(LS_PREFIX + "lastWorker", v);
+    } catch (e) {}
   }
   /* 작업자 후보 — 조·구역 담당자 이름(중복 제거, 최근 고른 사람을 맨 앞으로) */
   function guardNames() {
@@ -5082,6 +5093,7 @@ var App = (function () {
       else if (act === "w-bulk") {
         var bw = el.dataset.w || "";
         BULK_PAIRS.forEach(function (p) { setWorkerPick(p.id, p.kind, bw); });
+        setDayWorker(bw);
         render();
         toast(bw ? "오늘 카드 " + BULK_PAIRS.length + "칸을 " + bw + " 님으로 지정했습니다 (대행)" : "모든 카드를 담당자 그대로 되돌렸습니다");
       }
@@ -5572,13 +5584,14 @@ var App = (function () {
     },
     /* 실제 작업자(대행) 검증용 — 2026-11-29 */
     worker: {
-      names: guardNames, pick: workerPick, setPick: setWorkerPick,
+      names: guardNames, pick: workerPick, setPick: setWorkerPick, setDay: setDayWorker,
       of: workerOf, proxy: proxyOf, label: workerLabel,
       rec: buildZoneRec, log: zoneLogEntry, resolve: resolveWorker,
       tally: statWorkerTally, row: workerRowHtml, bulk: bulkWorkerHtml,
       chips: workerChipsHtml, cell: recCellHtml, summary: noticeWorkersHtml,
       zone: zoneStateLabel, last: function () { return LAST_WORKER; },
       explicit: workerPickExplicit, day: function () { return LAST_DAY; },
+      dayWorker: function () { return DAY_WORKER; },
       clear: function () { WSEL = {}; },
       inCard: function (id, kind) { return workerPick(id, kind); }
     },
