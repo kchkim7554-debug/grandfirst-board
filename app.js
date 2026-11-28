@@ -62,6 +62,7 @@ var App = (function () {
   var CFG = null;                       // 담당자·관리자 암호 설정 (Firebase board/config)
   var NOTICES = [];                     // 게시물 배열 (Firebase board/notices)
   var ALERTS = [];                      // 07시 제거 알림 (Firebase board/daily_alerts), 최신순
+  var WEEKLY = [];                      // 주간일정 알림 (Firebase board/weekly_schedule), 최신 주 먼저
   var BYID = {};                        // id → notice
   var INDEX = {}, PLACE = {}, BSTAT = {};   // 게시판 인덱스
   var TODAY = "";
@@ -2894,10 +2895,126 @@ var App = (function () {
       '<button class="btn solid qbtn" data-act="alert-query">조회</button></div>';
     return h + "</div>";
   }
+  /* =========================================================
+     5-1. 📅 주간일정 알림 (Firebase board/weekly_schedule)
+     · 한 주에 한 건 — 키는 그 주 월요일(YYYY-MM-DD). 주간 공지 일정을 그대로 옮겨 적는다.
+     · 알림 탭 맨 위 카드로 보여 준다. 날짜·시간·해당 동/장소를 한눈에.
+     · 조회자도 바로 보고, 관리자는 DB에서 고쳐 올린다(카드는 읽기 전용).
+     ========================================================= */
+  var WK = { open: true };              /* 카드 펼침 상태 — 기본은 펼쳐서 보여 준다 */
+
+  function weeklyList(w) {
+    var src = w && w.items;
+    if (!src) return [];
+    if (Object.prototype.toString.call(src) === "[object Array]") return src.filter(Boolean);
+    if (typeof src === "object") {
+      return Object.keys(src).map(function (k) { return src[k]; }).filter(Boolean);
+    }
+    return [];
+  }
+  function weeklyDays(it) {
+    var src = it && it.days;
+    if (!src) return [];
+    var list = Object.prototype.toString.call(src) === "[object Array]" ? src :
+      (typeof src === "object" ? Object.keys(src).map(function (k) { return src[k]; }) : []);
+    var out = [];
+    list.forEach(function (d) {
+      if (d === null || d === undefined) return;
+      if (typeof d === "string") { if (d.trim()) out.push({ date: "", label: d.trim(), target: "", badge: "" }); return; }
+      if (typeof d !== "object") return;
+      var date = /^\d{4}-\d{2}-\d{2}$/.test(d.date || "") ? d.date : "";
+      var label = d.label || (date ? mmdd(date) + " (" + weekday(date) + ")" : "");
+      var target = d.target || d.text || d.desc || d.place || "";
+      if (!label && !target) return;
+      out.push({ date: date, label: label, target: target,
+        badge: d.badge || (d.shift ? "근무일" : "") });
+    });
+    return out;
+  }
+  /* Firebase 응답을 주 단위 배열로 — 키·기간이 빠져 있으면 키(날짜)로 채운다 */
+  function setWeekly(val) {
+    WEEKLY = [];
+    if (val && typeof val === "object") {
+      Object.keys(val).forEach(function (k) {
+        var w = val[k];
+        if (!w || typeof w !== "object") return;
+        if (!w.key) w.key = k;
+        if (!w.start && /^\d{4}-\d{2}-\d{2}$/.test(k)) w.start = k;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(w.start || "")) return;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(w.end || "")) w.end = addDays(w.start, 6);
+        WEEKLY.push(w);
+      });
+    }
+    WEEKLY.sort(function (a, b) { return a.start < b.start ? 1 : a.start > b.start ? -1 : 0; });
+  }
+  /* 지금 보여 줄 한 주 — ① 이번 주가 있으면 이번 주 ② 없으면 다음 주 ③ 그것도 없으면 가장 최근 주 */
+  function weeklyCurrent(date) {
+    var t = date || TODAY || todayStr();
+    var cur = null, next = null;
+    WEEKLY.forEach(function (w) {
+      if (w.start <= t && w.end >= t) { if (!cur || w.start > cur.start) cur = w; }
+      else if (w.start > t) { if (!next || w.start < next.start) next = w; }
+    });
+    return cur || next || WEEKLY[0] || null;
+  }
+  function weeklyTag(w, t) {
+    if (!w) return "";
+    if (t < w.start) return "다음 주";
+    if (t > w.end) return "지난 주";
+    return "이번 주";
+  }
+  function weeklyItemHtml(it, i, t) {
+    var days = weeklyDays(it);
+    var title = it.title || it.name || "일정";
+    var time = it.time || it.when || "";
+    if (!time && it.start) time = String(it.start) + (it.end ? " ~ " + it.end : "");
+    var note = it.note || it.detail || it.desc || it.memo || "";
+    var foot = it.footnote || it.etc || "";
+    var h = '<div class="wk-item">' +
+      '<div class="wk-item-h"><span class="wk-no">' + (i + 1) + "</span>" +
+      '<span class="wk-title">' + esc(title) + "</span>" +
+      (time ? '<span class="wk-time">' + esc(time) + "</span>" : "") + "</div>";
+    if (note) h += '<div class="wk-note">' + esc(note) + "</div>";
+    if (days.length) {
+      h += '<div class="wk-days">';
+      days.forEach(function (d) {
+        var isToday = !!(d.date && d.date === t);
+        h += '<div class="wk-day' + (isToday ? " today" : "") + (d.date && d.date < t ? " past" : "") + '">' +
+          '<span class="wk-d">' + esc(d.label) +
+          (isToday ? '<i class="wk-today">오늘</i>' : "") +
+          (d.badge ? '<i class="wk-badge">' + esc(d.badge) + "</i>" : "") + "</span>" +
+          '<span class="wk-tg">' + esc(d.target) + "</span></div>";
+      });
+      h += "</div>";
+    }
+    if (foot) h += '<div class="wk-foot">참고 · ' + esc(foot) + "</div>";
+    return h + "</div>";
+  }
+  /* 카드 — 주간일정이 없으면 아무것도 그리지 않는다(기존 알림 목록 그대로) */
+  function weeklyHtml() {
+    var w = weeklyCurrent();
+    if (!w) return "";
+    var t = TODAY || todayStr();
+    var items = weeklyList(w);
+    var h = '<div class="wkcard' + (WK.open ? "" : " closed") + '" id="weeklyCard">' +
+      '<div class="wk-h"><span class="wk-t">📅 ' + esc(w.title || "주간일정 알림") + "</span>" +
+      '<span class="wk-tag">' + esc(weeklyTag(w, t)) + "</span>" +
+      '<button class="wk-toggle" data-act="wk-toggle" aria-expanded="' + (WK.open ? "true" : "false") +
+      '" aria-controls="weeklyBody">' + (WK.open ? "접기" : "펼치기") + "</button></div>" +
+      '<div class="wk-range">' + esc(mmdd(w.start)) + " (" + esc(weekday(w.start)) + ") ~ " +
+      esc(mmdd(w.end)) + " (" + esc(weekday(w.end)) + ")" +
+      (items.length ? " · 일정 " + items.length + "건" : "") + "</div>" +
+      '<div class="wk-b" id="weeklyBody">';
+    if (!items.length) h += '<div class="wk-none">이번 주에 등록된 일정이 없습니다.</div>';
+    items.forEach(function (it, i) { h += weeklyItemHtml(it, i, t); });
+    return h + "</div></div>";
+  }
+
   function alertBodyHtml() {
     var rows = alertFiltered();
     var h = "";
     if (AZ.tab === "query") h += alertQueryHtml();
+    else h += weeklyHtml();          /* 알림 탭 맨 위 — 이번 주 주간일정 카드 */
     h += '<div class="srow"><span class="scnt">' + (AZ.tab === "query" ? "조회 결과 " : "전체 ") +
       alertCountText(rows) + "</span>" +
       '<button class="mini-btn" data-act="alert-sort">' + (AZ.sort === "asc" ? "오래된순 ↑" : "최신순 ↓") + "</button></div>";
@@ -4762,6 +4879,19 @@ var App = (function () {
         render();
       }
       else if (act === "alert-query") { render(); }
+      else if (act === "wk-toggle") {
+        /* 주간일정 카드 접기/펼치기 — 화면을 다시 그리지 않고 카드만 바꾼다 */
+        WK.open = !WK.open;
+        var wc = document.getElementById("weeklyCard");
+        if (wc) {
+          wc.classList.toggle("closed", !WK.open);
+          var wb = wc.querySelector('[data-act="wk-toggle"]');
+          if (wb) {
+            wb.textContent = WK.open ? "접기" : "펼치기";
+            wb.setAttribute("aria-expanded", WK.open ? "true" : "false");
+          }
+        } else render();
+      }
       else if (act === "alert-range-reset") {
         AZ.from = ""; AZ.to = ""; AZ.shift = "all"; AZ.open = "";
         render();
@@ -5066,6 +5196,12 @@ var App = (function () {
           setMoves(s.val());
           if (LOADED && (VIEW.name === "create" || VIEW.name === "deploy")) render();
         }, function () { /* 이동 대기 목록을 읽지 못해도 화면은 그대로 쓴다 */ });
+        db.ref(DB_ROOT + "/weekly_schedule").on("value", function (s) {
+          setWeekly(s.val());
+          if (!LOADED) return;
+          if (VIEW.name === "alerts") renderAlertList();
+          else if (!document.querySelector('.sheet[data-form="1"]')) render();
+        }, function () { /* 주간일정을 읽지 못해도 다른 화면은 그대로 쓴다 */ });
         db.ref(DB_ROOT + "/daily_alerts").on("value", function (s) {
           setAlerts(s.val());
           if (!LOADED) return;
@@ -5102,6 +5238,10 @@ var App = (function () {
     copyText: copyText, buildIndex: buildIndex, targetText: targetText,
     boardUrl: boardUrl, boardLink: boardLink, alertCopyText: alertCopyText, hash: parseHash,
     /* 07시 알림 검증용 */
+    weekly: {
+      set: setWeekly, current: weeklyCurrent, html: weeklyHtml, items: weeklyList, days: weeklyDays,
+      state: function () { return WEEKLY; }, ui: function () { return WK; }
+    },
     alerts: {
       set: setAlerts, rows: alertFiltered, hit: alertHit, table: alertTableHtml,
       detail: alertDetailHtml, body: alertBodyHtml,

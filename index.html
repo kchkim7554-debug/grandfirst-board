@@ -7,11 +7,11 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="풍경채 그랑퍼스트 게시판 관리 — 게시·제거 체크와 기한관리">
 <!-- 앱 아이콘 · 홈 화면 바로가기 — 아이콘 원본은 scripts/make_brand_assets.py (제일풍경채 로고 스캔) -->
-<link rel="icon" href="icons/icon.svg?v=20261128o" type="image/svg+xml">
-<link rel="icon" href="icons/favicon-32.png?v=20261128o" sizes="32x32" type="image/png">
-<link rel="icon" href="icons/favicon-16.png?v=20261128o" sizes="16x16" type="image/png">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png?v=20261128o">
-<link rel="manifest" href="manifest.json?v=20261128o">
+<link rel="icon" href="icons/icon.svg?v=20261129a" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png?v=20261129a" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/favicon-16.png?v=20261129a" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png?v=20261129a">
+<link rel="manifest" href="manifest.json?v=20261129a">
 <title>게시판 관리 시스템 · 풍경채 그랑퍼스트</title>
 <style>
 :root{
@@ -1034,6 +1034,55 @@ body.pwa-bar{padding-bottom:calc(var(--tabh) + var(--sab) + 86px);}
 .ev-title{font-size:.86rem;font-weight:800;line-height:1.4;word-break:keep-all;}
 .ev-detail{font-size:.74rem;color:var(--ink-2);margin-top:3px;line-height:1.5;word-break:keep-all;}
 .aremsec .adetail{margin-top:2px;border:0;box-shadow:none;padding:0;background:none;}
+
+/* ---------- 📅 주간일정 알림 카드 (2026-11-29)
+   알림 탭 맨 위 — 이번 주 일정을 날짜·시간·해당 동/장소로 한눈에.
+   360px 폭에서도 줄바꿈만 되고 잘리지 않게 flex-wrap + word-break:keep-all. */
+.wkcard{background:linear-gradient(180deg,#fffdf6 0%,var(--card) 46%);border:1px solid #efdcb8;border-radius:14px;
+  padding:11px 12px 12px;margin:0 0 12px;box-shadow:0 1px 3px rgba(18,35,54,.07);}
+.wkcard.closed{padding-bottom:11px;}
+.wkcard.closed .wk-b{display:none;}
+.wk-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.wk-t{font-size:.93rem;font-weight:800;letter-spacing:-.3px;color:#6f4400;word-break:keep-all;}
+.wk-tag{flex:0 0 auto;font-size:.61rem;font-weight:800;color:#8a5a00;background:#fdf0d3;
+  border:1px solid #efdcb8;border-radius:999px;padding:2px 7px;white-space:nowrap;}
+.wk-toggle{margin-left:auto;flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:9px;
+  padding:5px 10px;font-size:.68rem;font-weight:800;color:var(--ink-2);min-height:32px;}
+.wk-toggle:active{background:#f2f6fb;}
+.wk-range{font-size:.7rem;font-weight:700;color:var(--muted);margin-top:3px;
+  font-variant-numeric:tabular-nums;word-break:keep-all;}
+.wk-b{margin-top:9px;display:flex;flex-direction:column;gap:8px;}
+.wk-none{font-size:.76rem;font-weight:700;color:var(--muted);text-align:center;padding:8px 4px;}
+.wk-item{background:#fff;border:1px solid #e7eef7;border-radius:12px;padding:9px 10px 10px;}
+.wk-item-h{display:flex;align-items:flex-start;gap:6px;flex-wrap:wrap;}
+.wk-no{flex:0 0 auto;width:17px;height:17px;border-radius:50%;background:#123a63;color:#fff;
+  font-size:.62rem;font-weight:800;line-height:17px;text-align:center;margin-top:1px;}
+.wk-title{flex:1 1 auto;min-width:0;font-size:.84rem;font-weight:800;line-height:1.35;word-break:keep-all;}
+.wk-time{flex:0 0 auto;background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-line);
+  border-radius:999px;padding:2px 8px;font-size:.65rem;font-weight:800;white-space:nowrap;
+  font-variant-numeric:tabular-nums;max-width:100%;}
+.wk-note{font-size:.68rem;font-weight:600;color:var(--ink-2);line-height:1.5;margin:4px 0 0 23px;
+  word-break:keep-all;}
+.wk-days{margin-top:7px;display:flex;flex-direction:column;gap:4px;}
+.wk-day{display:flex;align-items:flex-start;gap:7px;background:#f7f9fc;border-radius:9px;padding:5px 7px;}
+.wk-day.today{background:#fff2da;box-shadow:inset 2px 0 0 #d97706;}
+.wk-day.past{opacity:.62;}
+.wk-d{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;font-size:.7rem;font-weight:800;
+  color:var(--navy);white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.5;}
+.wk-today,.wk-badge{font-style:normal;font-size:.56rem;font-weight:800;border-radius:5px;padding:1px 4px;
+  white-space:nowrap;line-height:1.4;}
+.wk-today{background:#d97706;color:#fff;}
+.wk-badge{background:#fde8c8;color:#8a5a00;}
+.wk-tg{flex:1 1 auto;min-width:0;font-size:.72rem;font-weight:700;color:var(--ink-2);
+  line-height:1.45;word-break:keep-all;}
+.wk-foot{margin:6px 0 0 23px;font-size:.64rem;font-weight:700;color:var(--muted);word-break:keep-all;}
+@media (max-width:380px){
+  .wkcard{padding:10px 10px 11px;}
+  .wk-item{padding:8px 9px 9px;}
+  .wk-day{flex-direction:column;gap:1px;}
+  .wk-tg{font-size:.71rem;}
+  .wk-note,.wk-foot{margin-left:21px;}
+}
 .adetail-acts{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 8px;}
 .adetail-acts .mini-btn.on{background:var(--blue-bg);border-color:var(--blue-line);color:var(--blue);}
 
@@ -1404,7 +1453,7 @@ html.fs-lg .q{min-height:88px;}
   <div class="topbar-in">
     <button class="homebtn" id="homeBtn" data-act="home" aria-label="홈으로" hidden>‹</button>
     <div class="brand" id="brand" aria-label="풍경채 그랑퍼스트">
-      <img class="mk" src="icons/logo-wordmark-white.png?v=20261128o" alt="제일풍경채" width="201" height="112">
+      <img class="mk" src="icons/logo-wordmark-white.png?v=20261129a" alt="제일풍경채" width="201" height="112">
       <span class="brd" aria-hidden="true"></span>
       <div class="bd">
         <div class="bd-t">게시판 관리</div>
@@ -1498,8 +1547,8 @@ html.fs-lg .q{min-height:88px;}
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
 <script>/* 앱 버전 — 배포할 때마다 sw.js 의 VERSION · version.json · 아래 ?v= 와 함께 올린다 (2026-11-28) */
-window.GF_APP_VERSION = "20261128o";</script>
-<script src="pwa.js?v=20261128o"></script>
-<script src="app.js?v=20261128o"></script>
+window.GF_APP_VERSION = "20261129a";</script>
+<script src="pwa.js?v=20261129a"></script>
+<script src="app.js?v=20261129a"></script>
 </body>
 </html>

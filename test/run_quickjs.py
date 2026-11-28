@@ -29,6 +29,7 @@ TEST_FILES = [
     "test/order.test.js",
     "test/stats.test.js",
     "test/alerts.test.js",
+    "test/weekly.test.js",
     "test/create.test.js",
     "test/deploy.test.js",
     "test/ocr.test.js",

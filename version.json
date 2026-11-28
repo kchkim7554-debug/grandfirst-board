@@ -1,6 +1,6 @@
 {
-  "version": "20261128o",
-  "label": "v2026.11.28o",
-  "released": "2026-11-28",
-  "notes": "게시판 앱과 도시락 앱을 PWA 로 완전히 분리 — 게시판 매니페스트에 id·start_url·scope 를 /grandfirst-board/ 로 명시하고, 게시판 서비스워커(sw.js)가 /grandfirst-board/dosirak/ 요청을 절대 가로채지 않게 했습니다. 도시락 매니페스트는 id·start_url·scope 를 /grandfirst-board/dosirak/ 로 명시(버전 20261128c)하고 설치 버튼을 상단 헤더에도 상시 노출했습니다"
+  "version": "20261129a",
+  "label": "v2026.11.29a",
+  "released": "2026-11-29",
+  "notes": "알림 탭 맨 위에 「📅 주간일정 알림」 카드를 추가했습니다. Firebase board/weekly_schedule 을 실시간으로 읽어 그 주의 일정을 날짜·시간·해당 동/장소로 한눈에 보여 주고(오늘 줄 강조, 근무일 표시, 접기/펼치기), 아래 「게시물 제거 대상 일일 알림」 표와 스크롤은 그대로입니다. 이번 주(11/30~12/06) 일정을 게시했습니다"
 }
