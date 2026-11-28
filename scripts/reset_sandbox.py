@@ -88,9 +88,10 @@ def main() -> int:
     if admins and admins[0] != ADMIN_LABEL:
         admins[0] = ADMIN_LABEL
         cfg["admins"] = admins
-    print("   게시물 %d건 · 로그 %d건 · 알림 %d개 · 관리자 %s"
+    print("   게시물 %d건 · 로그 %d건 · 알림 %d개 · 주간일정 %d주 · 관리자 %s"
           % (count(data.get("notices")), count(data.get("logs")),
-             count(data.get("daily_alerts")), " · ".join(cfg.get("admins") or [])))
+             count(data.get("daily_alerts")), count(data.get("weekly_schedule")),
+             " · ".join(cfg.get("admins") or [])))
 
     if dry:
         print("② --dry-run: /%s 에는 쓰지 않았습니다." % DST_NODE)
@@ -107,8 +108,9 @@ def main() -> int:
     ok_n = count(back.get("notices"))
     ok_l = count(back.get("logs"))
     leftover = SCRUB in json.dumps(back, ensure_ascii=False)
-    print("③ 확인: /%s 게시물 %d건 · 로그 %d건 · 닉네임 잔존 %s"
-          % (DST_NODE, ok_n, ok_l, "있음 ⚠" if leftover else "없음 ✓"))
+    print("③ 확인: /%s 게시물 %d건 · 로그 %d건 · 주간일정 %d주 · 닉네임 잔존 %s"
+          % (DST_NODE, ok_n, ok_l, count(back.get("weekly_schedule")),
+             "있음 ⚠" if leftover else "없음 ✓"))
 
     rebuild_page()
     print("✅ 카피본 초기화 완료 — https://kchkim7554-debug.github.io/grandfirst-board/sandbox/")

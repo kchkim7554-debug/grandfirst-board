@@ -107,6 +107,7 @@ board/
                attach{구역:담당·시각} / detach{구역:담당·시각}
   logs/        누가·언제·무엇을 했는지 기록(추가 전용)
   daily_alerts/{YYYY-MM-DD}  07시 제거 알림 기록(날짜별 1건, 대상 없는 날도 남김)
+  weekly_schedule/{YYYY-MM-DD}  📅 주간일정 알림(주당 1건, 키 = 그 주 월요일) — 알림 탭 맨 위 카드
   moves/{id}   이동 대기 목록 — 이동 탭에서 등록하고 배포 탭에서 [이동 확정]해야 실제 반영
                {noticeId, title, src(이동전 대상), dst(이동후 대상), fromText, toText, by, at, status:"pending"}
   sandbox/     🧪 테스트용 카피본 전용 데이터 (원본 config·notices·logs·alerts 와 완전 분리)
@@ -176,6 +177,41 @@ board/
 - 수동 추가(예: 보정):
   `curl -X PUT -H 'Content-Type: application/json' --data @daily.json https://grandfirst-board-default-rtdb.asia-southeast1.firebasedatabase.app/board/daily_alerts/2026-11-20.json`
 
+## 📅 주간일정 알림 (알림 탭 맨 위 카드)
+
+관리사무소가 주간 공지 일정을 내려 주면 `알림` 탭 **맨 위 카드**로 올립니다(2026-11-29 추가).
+웹은 `/board/weekly_schedule` 을 실시간으로 구독하므로, DB에 올리면 열려 있는 화면이 바로 바뀝니다.
+아래 `게시물 제거 대상 일일 알림` 표와 스크롤은 그대로이고, 카드는 `접기/펼치기` 로 접을 수 있습니다.
+
+```jsonc
+/board/weekly_schedule/2026-11-30          // 키 = 그 주 월요일
+{
+  "key": "2026-11-30", "title": "주간일정 알림",
+  "start": "2026-11-30", "end": "2026-12-06",
+  "items": [
+    { "title": "2026 소방시설 종합점검", "time": "09:00~15:30",
+      "note": "비상방송 · 경종 · 싸이렌이 수시로 울릴 수 있습니다",
+      "days": [
+        { "date": "2026-12-01", "label": "12/01 (화)", "target": "101~103, 107~109, 113~115, 119~121동" },
+        { "date": "2026-12-02", "label": "12/02 (수)", "target": "104~106, 110~112, 116~118, 122~124동", "badge": "근무일" }
+      ],
+      "footnote": "12/07 (월) 기타 부속시설" },
+    { "title": "게스트하우스 중문 설치 전자투표", "time": "12/02 09:00 ~ 12/04 18:00", "note": "아파트너 앱 · 알림톡 · 관리사무소 PC 현장 투표" }
+  ]
+}
+```
+
+- 화면: 제목 `📅 주간일정 알림` + 주 표시(`이번 주`·`다음 주`·`지난 주`) + 기간(`11/30 (월) ~ 12/06 (일) · 일정 3건`).
+  항목마다 번호·제목·시간 알약, 안내 한 줄, `days` 의 날짜 줄(해당 동/장소), `badge`(예: 근무일), `footnote`(참고).
+- **오늘 날짜 줄**은 주황색으로 강조하고 `오늘` 칩을 붙입니다. 지난 날짜 줄은 흐리게.
+- 어느 주를 보여 줄까: 오늘이 든 주 → 없으면 가장 가까운 다음 주 → 그것도 없으면 가장 최근 주.
+  (`주 = 월~일`, `end` 가 없으면 `start + 6일`)
+- `items`·`days` 는 배열과 Firebase 객체(`{"0":…}`) 둘 다 받습니다. 글자는 모두 이스케이프합니다.
+- 게시: `weekly_schedule.json` 을 고친 뒤
+  `python3 scripts/publish_weekly_schedule.py` (`--dry` 확인 · `--sandbox` 카피본에만 · `--file` 다른 파일)
+  → `/board/weekly_schedule/{월요일}.json` 으로 PUT 하고 되읽어 확인합니다.
+- 카드는 읽기 전용입니다(조회자도 그대로 봄). 고칠 일이 있으면 DB 값이나 `weekly_schedule.json` 을 고쳐 다시 게시합니다.
+
 - Firebase 프로젝트: `grandfirst-board` (Spark 무료, 결제카드 없음)
 - Database URL: `https://grandfirst-board-default-rtdb.asia-southeast1.firebasedatabase.app` (싱가포르)
 - 보안 규칙: `/board` 경로만 읽기·쓰기 허용, 그 외 차단
@@ -218,7 +254,8 @@ board/
 - `app.js` — 앱 로직(실시간 동기화·체크·등록·보관함·첫 화면·탭바·첫 진입 팝업·이동 대기)
 - `sw.js` — PWA 서비스 워커(2026-11-28). 새 워커는 **대기(waiting)** 만 하고 `[지금 업데이트]` 메시지(`SKIP_WAITING`) 때만 `skipWaiting()` + `clients.claim()` · **캐시 없는 패스스루**(항상 최신 파일)
 - `pwa.js` — **원터치 앱 설치(📲 앱 설치) + 버전/업데이트 알림**(2026-11-28). `beforeinstallprompt` 로 설치 창을 잡아 두었다가 버튼 한 번으로 띄우고, 새 배포를 감지하면 `🆕 새 버전이 준비됐습니다 [지금 업데이트]` 배너를 띄웁니다. 설정 시트 맨 아래 `앱 · 버전`(현재 버전·설치·업데이트 확인)도 이 파일이 그립니다.
-- `version.json` — 지금 배포된 버전(`{"version":"20261128n", "label":"v2026.11.28n"}`). 켜 둔 화면이 낡았는지 `no-store` 로 확인하는 데 씁니다.
+- `version.json` — 지금 배포된 버전(`{"version":"20261129b", "label":"v2026.11.29b"}`). 켜 둔 화면이 낡았는지 `no-store` 로 확인하는 데 씁니다.
+- `weekly_schedule.json` — 📅 주간일정 알림 원본(주별 1건, 키 = 그 주 월요일). `scripts/publish_weekly_schedule.py` 가 Firebase 로 올립니다.
 - `data.json` — 시설 정보(동·코어·층·게시판 번호). 게시물은 들어 있지 않습니다.
 - `notices_real.json` — 2026-11-16~18 현장 촬영 사진 21장(11/17 A조 신규 배포 2건 포함) + 11/20 R22(입대의 정기회의 공고)을 판독해 정리한 실제 게시물 데이터 22건
 - `images/dong_ho_table_101_108.jpg` · `dong_ho_table_109_116.jpg` · `dong_ho_table_117_124.jpg` — 동·호수 배치표 3장(동 표기를 101~124동으로 수정)
@@ -228,12 +265,12 @@ board/
 - `mark_slot.py` · `slotmap.py` · `build_templates.py` — 번호판 템플릿·체크마크 생성
 - `make_removal_card.py` — 안내 문구 + 체크 배치도 + 게시물 사진을 한 장의 공지 카드로 합성
 - `seed_firebase.py` — `notices_real.json`을 Firebase `/board/notices.json`으로 PUT 하는 스크립트(설정 `config`는 보존)
-- `test/order.test.js` · `test/stats.test.js` · `test/alerts.test.js` · `test/create.test.js` · `test/deploy.test.js` · `test/ocr.test.js` · `test/portal.test.js` · `test/welcome.test.js` · `test/sandbox.test.js` · `test/pwa.test.js` · `test/run_quickjs.py` —
-  겹침 순번 45 · 통계 66 · 일일 알림 73 · 생성·이동 75 · 게시·제거 배포 72 · 사진 제목 OCR 49 · 첫 화면 46 · 첫 진입 팝업 24 · 카피본 환경 6 · 설치·업데이트 41 = **529개** 검증(실 DB 미사용)
-  + `index.html` 껍데기(상단바·상단바 파랑·절반 높이·Admin 칩·⚙ 설정·5탭바·배지·세로 간격·캐시 버전·PWA 서비스 워커·매니페스트 테마색·설치/업데이트 배너·버전 일치) 55개
-  + 카피본(🧪 배너·`<base>` 공용 에셋·`board/sandbox`·자동 Admin·원본 동기·닉네임 잔존·복사 링크 주소) 20개
+- `test/order.test.js` · `test/stats.test.js` · `test/alerts.test.js` · `test/weekly.test.js` · `test/create.test.js` · `test/deploy.test.js` · `test/ocr.test.js` · `test/portal.test.js` · `test/welcome.test.js` · `test/admin.test.js` · `test/sandbox.test.js` · `test/pwa.test.js` · `test/scrolllock.test.js` · `test/run_quickjs.py` —
+  겹침 순번 45 · 통계 66 · 일일 알림 73 · 주간일정 51 · 생성·이동 88 · 게시·제거 배포 72 · 사진 제목 OCR 49 · 첫 화면 46 · 첫 진입 팝업 24 · 관리자 권한 32 · 카피본 환경 6 · 설치·업데이트 41 · 스크롤 잠금 40 = **633개** 검증(실 DB 미사용)
+  + `index.html` 껍데기(상단바·상단바 파랑·절반 높이·Admin 칩·⚙ 설정·5탭바·배지·세로 간격·캐시 버전·PWA 서비스 워커·매니페스트 테마색·설치/업데이트 배너·버전 일치) 69개
+  + 카피본(🧪 배너·`<base>` 공용 에셋·`board/sandbox`·자동 Admin·원본 동기·닉네임 잔존·복사 링크 주소) 21개
 - `sandbox/index.html` — 🧪 테스트용 카피본 화면(생성물, 손으로 고치지 않음) · `sandbox/env.js` — 카피본 DB·권한 설정
-- `scripts/make_sandbox.py` — 카피본 화면 생성기(`--check` 로 동기 확인) · `scripts/reset_sandbox.py` — "카피본 초기화해" 한 번에(원본 데이터 → `/board/sandbox` 덮어쓰기)
+- `scripts/make_sandbox.py` — 카피본 화면 생성기(`--check` 로 동기 확인) · `scripts/reset_sandbox.py` — "카피본 초기화해" 한 번에(원본 데이터 → `/board/sandbox` 덮어쓰기) · `scripts/publish_weekly_schedule.py` — 주간일정 알림 게시
 - `test/live-snapshot.json` — 2026-11-18 실 DB 게시물 21건 읽기 스냅샷(테스트 입력)
 - `robots.txt` — 검색엔진 수집 차단 (index.html에도 `noindex`)
 - `icons/` — 앱·홈 화면 아이콘과 상단 로고(`icon.svg` · `icon-192.png` · `icon-512.png` · `icon-maskable-512.png` · `apple-touch-icon-180.png` · `favicon-32.png` · `favicon-16.png` · `logo-wordmark-white.png` · `logo-wordmark-color.png`)
