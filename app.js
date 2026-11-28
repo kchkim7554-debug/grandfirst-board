@@ -70,6 +70,16 @@ var App = (function () {
   var ZONE = "all";
   var FONT_LG = false;
   var SESSION = { role: null, team: "A", zone: "front", name: "", admin: "" };
+  /* 실제 작업자(대행) — 2026-11-29 관리자 요청.
+     담당자가 쉬거나 다른 사람이 대신 게시·제거할 수 있어, 체크할 때 실제 작업자를 고른다.
+     WSEL: 게시물+종류별 선택(비어 있으면 「담당자 그대로」), LAST_WORKER: 이 기기에서 마지막으로 고른 사람. */
+  var WSEL = {};
+  var LAST_WORKER = "";
+  var LAST_DAY = "";
+  try {
+    LAST_WORKER = localStorage.getItem(LS_PREFIX + "lastWorker") || "";
+    LAST_DAY = localStorage.getItem(LS_PREFIX + "lastWorkerDay") || "";
+  } catch (e) {}
   var ARCH_FILTER = { date: "all", slot: "all", q: "" };
   /* 게시물 이력 및 통계 화면 탭 상태 (누적조회 · 년월별 · 처리 이력) */
   var HIST = { tab: "cum", from: "", to: "", month: "", day: "" };
@@ -151,7 +161,8 @@ var App = (function () {
   function zoneName(id) { var z = zoneById(id); return z ? z.name : id; }
   function zoneShort(id) { var z = zoneById(id); return z ? (z.short || z.name) : id; }
   function guardName(team, zone) {
-    try { return (CFG.teams[team].zones[zone] || "").trim(); } catch (e) { return ""; }
+    /* 설정(Firebase config)을 아직 못 받았을 때는 기본 담당자 표로 대신한다 */
+    try { return ((CFG || DEFAULT_CONFIG).teams[team].zones[zone] || "").trim(); } catch (e) { return ""; }
   }
 
   /* ---------- notice helpers ---------- */
@@ -783,6 +794,84 @@ var App = (function () {
     if (st.by && guardName("B", zone) === st.by) return "B";
     return "";
   }
+
+  /* ---------- 실제 작업자(대행) ----------
+     저장 구조: { by: 배정 담당자, team, at, worker?: 실제 작업자, proxy?: true }
+     · 실제 작업자가 담당자와 같으면 기존과 똑같이 { by, team, at } 만 저장한다.
+     · 다른 사람이 했을 때만 worker(실제 작업자)와 proxy 를 덧붙인다 → 옛 기록도 그대로 읽힌다. */
+  function wKey(id, kind) { return id + "|" + kind; }
+  function workerPickExplicit(id, kind) { return Object.prototype.hasOwnProperty.call(WSEL, wKey(id, kind)); }
+  function workerPick(id, kind) {
+    var k = wKey(id, kind);
+    if (Object.prototype.hasOwnProperty.call(WSEL, k)) return WSEL[k];
+    /* 오늘 고른 작업자가 있으면 새 카드도 그 사람을 기본으로 (다음 날은 담당자로 돌아간다) */
+    return (LAST_WORKER && LAST_DAY && LAST_DAY === TODAY) ? LAST_WORKER : "";
+  }
+  function setWorkerPick(id, kind, name) {
+    var k = wKey(id, kind), v = String(name || "").trim();
+    WSEL[k] = v;                       /* 「담당자」도 명시적으로 기억한다(오늘 기본값보다 우선) */
+    if (v) {
+      LAST_WORKER = v;
+      LAST_DAY = TODAY;
+      try {
+        localStorage.setItem(LS_PREFIX + "lastWorker", v);
+        localStorage.setItem(LS_PREFIX + "lastWorkerDay", LAST_DAY);
+      } catch (e) {}
+    }
+  }
+  /* 작업자 후보 — 조·구역 담당자 이름(중복 제거, 최근 고른 사람을 맨 앞으로) */
+  function guardNames() {
+    var out = [];
+    ["A", "B"].forEach(function (t) {
+      FAC.zones.forEach(function (z) {
+        var nm = String(guardName(t, z.id) || "").trim();
+        if (nm && out.indexOf(nm) < 0) out.push(nm);
+      });
+    });
+    if (LAST_WORKER) {
+      var i = out.indexOf(LAST_WORKER);
+      if (i > 0) { out.splice(i, 1); out.unshift(LAST_WORKER); }
+      else if (i < 0) out.unshift(LAST_WORKER);
+    }
+    return out;
+  }
+  /* 실제 작업자 — 새 기록은 worker, 옛 기록은 by 가 곧 작업자다 */
+  function workerOf(rec) { return rec ? String(rec.worker || rec.by || "").trim() : ""; }
+  function proxyOf(rec) {
+    if (!rec) return false;
+    var w = String(rec.worker || "").trim(), b = String(rec.by || "").trim();
+    return !!(w && b && w !== b);
+  }
+  /* 화면 표기 — 「김기춘 대행」, 대행이 아니면 이름만 */
+  function workerLabel(rec) {
+    var w = workerOf(rec);
+    if (!w) return "";
+    return proxyOf(rec) ? w + " 대행" : w;
+  }
+  /* 저장 레코드 — 실제 작업자가 담당자와 다를 때만 worker·proxy 를 넣는다(하위 호환) */
+  function buildZoneRec(by, team, at, worker) {
+    var rec = { by: by, team: team, at: at };
+    var w = String(worker || "").trim(), b = String(by || "").trim();
+    if (w && w !== b) { rec.worker = w; rec.proxy = true; }
+    return rec;
+  }
+  /* 이력(logs) 한 줄 — 실제 작업자를 함께 남긴다 */
+  function zoneLogEntry(n, kind, zone, rec) {
+    var e = { noticeId: n.id, type: kind, zone: zone, by: rec.by, team: rec.team, at: rec.at, title: n.title };
+    if (rec.worker) { e.worker = rec.worker; e.proxy = !!rec.proxy; }
+    return e;
+  }
+  /* 체크 직전 실제 작업자 — 관리자가 고른 값이 있으면 그것, 없으면 배정 담당자 */
+  function resolveWorker(id, kind, assigned) {
+    var pick = workerPick(id, kind);
+    return (isAdmin() && pick) ? pick : assigned;
+  }
+  /* 체크 완료 안내 — 대행이면 누가 했는지 함께 */
+  function checkedToast(verb, zone, rec) {
+    var s = verb + " 완료 · " + zoneName(zone) + " (" + rec.team + "조 " + rec.by;
+    if (proxyOf(rec)) s += " → " + rec.worker + " 대행";
+    return s + ")";
+  }
   function toggleZoneCheck(id, kind, zone, team) {
     /* 2026-11-28 — 구역별 게시·제거 체크는 관리자 전용 (저장 직전 이중 차단) */
     if (!adminOnly("게시·제거 체크")) return false;
@@ -813,17 +902,17 @@ var App = (function () {
     requireGuard(function (a) {
       var recTeam = (SESSION.role === "admin" && (team === "A" || team === "B")) ? team : (a.team || team);
       var recBy = (SESSION.role === "admin" && (team === "A" || team === "B")) ? (guardName(team, zone) || a.name) : a.name;
+      /* 실제 작업자 — 관리자가 카드에서 다른 사람을 골랐으면 그 이름으로(대행) 기록 */
+      var rec = buildZoneRec(recBy, recTeam, nowTs(), resolveWorker(id, kind, recBy));
       var updates = {};
-      updates[DB_ROOT + "/notices/" + id + "/" + kind + "/" + zone] =
-        { by: recBy, team: recTeam, at: nowTs() };
-      var status = n.status;
+      updates[DB_ROOT + "/notices/" + id + "/" + kind + "/" + zone] = rec;
       var attachState = Object.assign({}, n.attach || {});
       var detachState = Object.assign({}, n.detach || {});
       if (kind === "attach") {
-        attachState[zone] = { by: recBy, team: recTeam, at: nowTs() };
+        attachState[zone] = rec;
         updates[DB_ROOT + "/notices/" + id + "/status"] = "posted";
       } else {
-        detachState[zone] = { by: recBy, team: recTeam, at: nowTs() };
+        detachState[zone] = rec;
         var zs = applicableZones(n);
         var allDone = zs.every(function (z) { return !!detachState[z]; });
         if (allDone) {
@@ -839,10 +928,8 @@ var App = (function () {
       }
       fbUpdate(updates).then(function (ok) {
         if (!ok) return;
-        writeLog({
-          noticeId: id, type: kind, zone: zone, by: recBy, team: recTeam, at: nowTs(), title: n.title
-        });
-        toast((kind === "attach" ? "게시 완료" : "제거 완료") + " · " + zoneName(zone) + " (" + recTeam + "조 " + recBy + ")");
+        writeLog(zoneLogEntry(n, kind, zone, rec));
+        toast(checkedToast(kind === "attach" ? "게시" : "제거", zone, rec));
       });
     });
   }
@@ -892,6 +979,27 @@ var App = (function () {
     });
   }
 
+  /* ---------- 실제 작업자 고르기 (직접 입력 · 카드 밖 인원) ---------- */
+  var pendingWorker = null;
+  function openWorkerSheet(id, kind) {
+    var n = getNotice(id);
+    if (!n) return;
+    pendingWorker = { id: id, kind: kind, pick: workerPick(id, kind) };
+    var names = guardNames();
+    var html = '<p class="f-hint" style="margin:0 2px 10px">이 카드에서 실제로 게시·제거하는 사람을 고르세요. 담당자와 다르면 <b>대행</b>으로 기록됩니다. (구역을 누를 때 적용)</p>';
+    html += '<div class="f-chips" id="workerChips">';
+    html += '<button class="f-chip' + (pendingWorker.pick ? "" : " on") + '" data-act="w-pick" data-w="">담당자 그대로</button>';
+    names.forEach(function (nm) {
+      html += '<button class="f-chip' + (pendingWorker.pick === nm ? " on" : "") + '" data-act="w-pick" data-w="' + esc(nm) + '">' + esc(nm) + "</button>";
+    });
+    html += "</div>";
+    html += '<div class="fld" style="margin-top:12px"><label>다른 이름 직접 입력</label>' +
+      '<input class="f-in" id="wName" maxlength="20" value="' + esc(pendingWorker.pick && names.indexOf(pendingWorker.pick) < 0 ? pendingWorker.pick : "") + '" placeholder="예: 대행 온 사람 이름"></div>';
+    html += '<div class="form-actions"><button class="btn line" data-act="close-sheet" style="flex:1">취소</button>' +
+      '<button class="btn solid" data-act="w-save" style="flex:1.2">이 작업자로 지정</button></div>';
+    openSheet({ title: "실제 작업자", sub: n.title, html: html, form: true });
+  }
+
   /* ---------- deadline change ---------- */
   function openDeadlineSheet(id) {
     var n = getNotice(id);
@@ -935,6 +1043,18 @@ var App = (function () {
     openSheet({ title: "게시물 상세", sub: mmdd(n.postedAt) + " 게시", html: noticeSheetHtml(id) });
   }
   /* 상세 모달 내용 — 관리 기능(기한 변경·수정·제거 완료 처리·삭제·재등록)은 관리자에게만 보인다 */
+  /* 상세 「구역별 기록」 한 칸 — 실제 작업자 · 대행이면 담당자 이름도 */
+  function recCellHtml(rec) {
+    if (!rec) return "☐";
+    var w = workerOf(rec);
+    var h = "☑ " + esc(w || "담당");
+    if (proxyOf(rec)) {
+      h += ' <span style="color:var(--violet);font-weight:800">대행</span>' +
+        '<br><span style="color:var(--muted)">담당 ' + esc(rec.by) + "</span>";
+    }
+    h += "<br><span style='color:var(--muted)'>" + tsText(rec.at) + "</span>";
+    return h;
+  }
   function noticeSheetHtml(id) {
     var n = getNotice(id);
     if (!n) return "";
@@ -958,15 +1078,16 @@ var App = (function () {
       "<b>게시 위치</b> " + esc(targetsText(n)) + "<br>" +
       "<b>대상 구역</b> " + applicableZones(n).map(function (z) { return esc(zoneName(z)); }).join("·") + "</div>";
 
-    // 구역별 게시/제거 기록
-    html += '<div style="margin-top:12px"><div class="sec-h" style="margin:0 0 6px"><h3>구역별 기록</h3></div>' +
+    // 구역별 게시/제거 기록 — 실제로 한 사람(대행)을 함께 보여 준다
+    html += '<div style="margin-top:12px"><div class="sec-h" style="margin:0 0 6px"><h3>구역별 기록</h3>' +
+      '<span class="count">실제 작업자</span></div>' +
       '<table style="width:100%;border-collapse:collapse;font-size:.7rem">' +
       '<tr style="color:var(--muted)"><th style="text-align:left;padding:3px 2px">구역</th><th style="padding:3px 2px">게시</th><th style="padding:3px 2px">제거</th></tr>';
     applicableZones(n).forEach(function (z) {
       var a = zoneCheck(n, "attach", z), d = zoneCheck(n, "detach", z);
       html += "<tr><td style='padding:4px 2px;font-weight:700'>" + esc(zoneName(z)) + "</td>" +
-        "<td style='text-align:center'>" + (a ? "☑ " + esc(a.by) + "<br><span style='color:var(--muted)'>" + tsText(a.at) + "</span>" : "☐") + "</td>" +
-        "<td style='text-align:center'>" + (d ? "☑ " + esc(d.by) + "<br><span style='color:var(--muted)'>" + tsText(d.at) + "</span>" : "☐") + "</td></tr>";
+        "<td style='text-align:center'>" + recCellHtml(a) + "</td>" +
+        "<td style='text-align:center'>" + recCellHtml(d) + "</td></tr>";
     });
     html += "</table></div>";
 
@@ -1156,6 +1277,8 @@ var App = (function () {
     if (!st) return { txt: kind === "attach" ? "대기" : "미완료", cls: "" };
     var team = checkTeamOf(n, zone, st);
     if (team === EXT_TEAM) return { txt: EXT_LABEL, cls: "ext" };
+    /* 실제 작업자가 배정 담당자와 다르면 「완료 (김기춘 대행)」 */
+    if (proxyOf(st)) return { txt: "완료 (" + workerOf(st) + " 대행)", cls: "done" };
     return { txt: "완료 (" + (team || "A") + "조)", cls: "done" };
   }
   function portalTasks() {
@@ -1575,11 +1698,13 @@ var App = (function () {
         '<span class="nm">' + esc(EXT_LABEL) + "</span></div>";
     }
     if (st && (checkedTeam === team || (!checkedTeam && team === "A"))) {
-      var who = (st.by || gname) + " " + tsText(st.at).slice(-5);
-      if (!isAdmin()) return chkLocked(n, kind, zone, team, "on", "☑", who, who + " " + (kind === "attach" ? "게시" : "제거") + " 완료");
+      /* 실제 작업자가 담당자와 다르면 「김기춘 대행」으로 보인다 (2026-11-29) */
+      var who = workerLabel(st) || gname;
+      var when = tsText(st.at).slice(-5);
+      if (!isAdmin()) return chkLocked(n, kind, zone, team, "on", "☑", who + " " + when, who + " " + (kind === "attach" ? "게시" : "제거") + " 완료");
       return '<button class="chk on" data-act="chk-undo" data-id="' + esc(n.id) + '" data-kind="' + kind + '" data-zone="' + zone + '" data-team="' + team + '">' +
         '<span class="box">☑</span><span class="zn">' + esc(zoneShort(zone)) + "</span>" +
-        '<span class="nm">' + esc(st.by || gname) + " " + tsText(st.at).slice(-5) + "</span></button>";
+        '<span class="nm">' + esc(who) + " " + when + "</span></button>";
     }
     if (!isAdmin()) return chkLocked(n, kind, zone, team, "off", "☐", gname || "-", kind === "attach" ? "게시 체크" : "제거 체크");
     return '<button class="chk off" data-act="chk" data-id="' + esc(n.id) + '" data-kind="' + kind + '" data-zone="' + zone + '" data-team="' + team + '">' +
@@ -1612,6 +1737,53 @@ var App = (function () {
       '<span class="box">' + (on || other ? "☑" : "☐") + '</span><span class="zn">' + esc(zoneShort(zone)) + "</span>" +
       '<span class="nm">' + esc(on ? EXT_LABEL : other ? (st.by || "담당") : EXT_LABEL) + "</span></button>";
   }
+  /* ---------- 실제 작업자 지정 줄 (관리자 카드 전용) ----------
+     카드에서 「작업자」를 한 명 고르면 그 카드의 구역 체크가 그 사람 이름(대행)으로 기록된다.
+     구역마다 다른 사람이 했으면, 고르는 사람을 바꿔 가며 구역을 누르면 된다.
+     (2026-11-29 관리자 요청 — 게시·제거하는 사람이 달라질 수 있는 경우 반영) */
+  function wchipHtml(act, id, kind, val, label, on) {
+    return '<button class="wchip' + (on ? " on" : "") + '" data-act="' + act + '" data-id="' + esc(id) +
+      '" data-kind="' + (kind || "") + '" data-w="' + esc(val) + '" aria-pressed="' + (on ? "true" : "false") + '">' +
+      esc(label) + "</button>";
+  }
+  function workerChipsHtml(act, id, kind, pick, cls) {
+    var h = '<div class="wrow' + (cls ? " " + cls : "") + '" role="group" aria-label="실제 게시·제거 작업자">' +
+      '<span class="wlab">작업자</span>';
+    h += wchipHtml(act, id, kind, "", "담당자", !pick);
+    guardNames().forEach(function (nm) { h += wchipHtml(act, id, kind, nm, nm, pick === nm); });
+    if (act !== "w-bulk") h += '<button class="wchip more" data-act="w-other" data-id="' + esc(id) + '" data-kind="' + kind + '">＋직접</button>';
+    return h + "</div>";
+  }
+  function workerRowHtml(n, kind) {
+    if (!isAdmin()) return "";
+    var pick = workerPick(n.id, kind);
+    var h = workerChipsHtml("w-set", n.id, kind, pick);
+    if (pick) {
+      h += '<div class="wcur">이 카드는 <b>' + esc(pick) + '</b> 님으로 기록합니다 — 담당자와 다르면 「대행」으로 표시됩니다.' +
+        (workerPickExplicit(n.id, kind) ? "" : " <span style=\"opacity:.75\">(오늘 기본 작업자 · 「담당자」를 누르면 이 카드만 되돌립니다)</span>") +
+        "</div>";
+    }
+    return h;
+  }
+  /* 배포·제거 맨 위 — 오늘 카드 전체에 같은 작업자를 한 번에 지정 */
+  var BULK_PAIRS = [];
+  function bulkWorkerHtml(pairs) {
+    if (!isAdmin() || !pairs || !pairs.length) return "";
+    BULK_PAIRS = pairs;
+    var counts = {}, cur = null, mixed = false;
+    pairs.forEach(function (p) {
+      var w = workerPick(p.id, p.kind);
+      counts[w] = (counts[w] || 0) + 1;
+      if (cur === null) cur = w; else if (cur !== w) mixed = true;
+    });
+    var pick = mixed ? "" : (cur || "");
+    var parts = [];
+    Object.keys(counts).forEach(function (k) { parts.push((k ? esc(k) : "담당자") + " <b>" + counts[k] + "</b>건"); });
+    var h = '<div class="wbulk"><div class="wbulk-h">오늘 작업자 일괄 지정 <span>카드마다 따로 바꿀 수 있습니다</span></div>';
+    h += workerChipsHtml("w-bulk", "", "", pick, "bulk");
+    h += '<div class="wcur">현재 ' + parts.join(" · ") + "</div></div>";
+    return h;
+  }
   function taskCard(n, kind) {
     var st = statusOf(n);
     var pill = kind === "attach"
@@ -1624,6 +1796,7 @@ var App = (function () {
       '<div class="task-title">' + esc(n.title) + "</div>" +
       '<div class="task-meta">' + esc(targetsShort(n)) + " · " + esc(dl) + " · " + esc(targetsText(n).split(" · ")[0]) + "</div>" +
       "</div><div class=\"task-side\">" + pill + testTag(n) + "</div></div>";
+    h += workerRowHtml(n, kind);
     h += '<div class="task-row"><div class="team-tag">A조</div>' + FAC.zones.map(function (z) { return chkCell(n, kind, z.id, "A"); }).join("") + "</div>";
     h += '<div class="task-row"><div class="team-tag">B조</div>' + FAC.zones.map(function (z) { return chkCell(n, kind, z.id, "B"); }).join("") + "</div>";
     /* 게시·제거 카드 모두 A·B조 아래에 외부업체 줄 */
@@ -1651,6 +1824,8 @@ var App = (function () {
     h += isAdmin()
       ? '<div class="warnbox">게시 완료를 체크하면 그 구역 <b>도면에 바로 게시</b>됩니다. 제거는 모든 대상 구역이 체크되면 자동으로 <b>보관함</b>으로 이동합니다.</div>'
       : '<div class="warnbox">일반 화면은 <b>조회 전용</b>입니다 (체크·관리 기능은 관리자 인증 후 가능). 구역별 게시·제거 체크는 관리자가 직접 합니다.</div>';
+    h += bulkWorkerHtml(attachList.map(function (n) { return { id: n.id, kind: "attach" }; })
+      .concat(detachList.map(function (n) { return { id: n.id, kind: "detach" }; })));
 
     h += '<div class="sec-h"><h3>② 게시 필요</h3><span class="count">' + attachList.length + "건</span></div>";
     if (!attachList.length) {
@@ -2702,8 +2877,28 @@ var App = (function () {
         '<span class="acard-tag">눌러서 크게 보기</span></button>';
     }
     if (msg) h += '<div class="aitem-msg">' + esc(msg) + "</div>";
+    /* 실제로 게시·제거한 사람 — 같은 게시물이 아직 DB에 있으면 구역별 기록을 붙인다 (2026-11-29) */
+    var nid = it.noticeId || it.id || "";
+    var wn = nid ? getNotice(nid) : null;
+    var wl = wn ? noticeWorkersHtml(wn) : "";
+    if (wl) h += '<div class="aitem-w">' + wl + "</div>";
     h += "</div>";        /* 2026-11-27 — 안내 문구 복사 · 카드 저장 버튼 삭제 */
     return h;
+  }
+  /* 게시물의 실제 작업자 요약 — 「게시 정문 김기춘 대행 · 제거 후문B 김기춘 대행」 */
+  function noticeWorkersHtml(n) {
+    var zs = applicableZones(n);
+    var parts = [];
+    [["attach", "게시"], ["detach", "제거"]].forEach(function (kd) {
+      var list = [];
+      zs.forEach(function (z) {
+        var r = zoneCheck(n, kd[0], z);
+        if (!r) return;
+        list.push(zoneShort(z) + " " + (workerLabel(r) || "담당"));
+      });
+      if (list.length) parts.push(kd[1] + " " + list.join(" · "));
+    });
+    return parts.length ? "작업자 · " + parts.join(" / ") : "";
   }
   /* 표 — 년월일 | 내용 | 제거건수 | 담당 | (바로가기 화살표) */
   function alertTableHtml(rows) {
@@ -3135,15 +3330,26 @@ var App = (function () {
       }
       return t || "";
     }
-    function byText(recs) {
-      var names = [];
+    /* 실제 작업자 목록 — 같은 사람은 한 번만, 대행이면 표시 (2026-11-29) */
+    function byList(recs) {
+      var list = [];
       recs.forEach(function (x) {
-        var b = String(x.rec.by || "").trim();
-        if (b && names.indexOf(b) < 0) names.push(b);
+        var nm = workerOf(x.rec);
+        if (!nm) return;
+        var hit = null;
+        for (var i = 0; i < list.length; i++) if (list[i].name === nm) hit = list[i];
+        if (hit) { if (proxyOf(x.rec)) hit.proxy = true; return; }
+        list.push({ name: nm, proxy: proxyOf(x.rec) });
       });
-      if (!names.length) return "";
-      return names.length > 1 ? names[0] + " 외 " + (names.length - 1) + "명" : names[0];
+      return list;
     }
+    function byLab(w) { return w.name + (w.proxy ? " 대행" : ""); }
+    function byText(recs) {
+      var list = byList(recs);
+      if (!list.length) return "";
+      return list.length > 1 ? byLab(list[0]) + " 외 " + (list.length - 1) + "명" : byLab(list[0]);
+    }
+    function byLabels(recs) { return byList(recs).map(byLab); }
     var out = [];
     list.forEach(function (n) {
       if (!n || n.isTest) return;                       // 테스트 건 제외
@@ -3164,7 +3370,7 @@ var App = (function () {
         kinds.forEach(function (k) {
           out.push({
             type: "post", kind: k, date: pd, zones: pzones, zone: pzones[0] || "",
-            team: sameTeam(att), by: byText(att),
+            team: sameTeam(att), by: byText(att), byList: byLabels(att),
             noticeId: n.id, title: n.title || ""
           });
         });
@@ -3176,13 +3382,37 @@ var App = (function () {
         kinds.forEach(function (k) {
           out.push({
             type: "remove", kind: k, date: rd, zones: rzones, zone: rzones[0] || "",
-            team: sameTeam(det), by: byText(det),
+            team: sameTeam(det), by: byText(det), byList: byLabels(det),
             noticeId: n.id, title: n.title || ""
           });
         });
       }
     });
     return out;
+  }
+
+  /* 작업자별 처리 — 실제 작업자 기준
+     · 구역별 게시·제거 체크 1회를 1건으로 센다(누적·년월 집계의 「게시물 1건」과 단위가 다르다).
+     · 테스트 게시물은 빠지고, 옛 기록(worker 없음)은 by 를 실제 작업자로 본다. */
+  function statWorkerTally(notices) {
+    var map = Object.create(null);
+    (notices || []).forEach(function (n) {
+      if (!n || n.isTest) return;
+      ["attach", "detach"].forEach(function (kind) {
+        var obj = n[kind] || {};
+        Object.keys(obj).forEach(function (z) {
+          var r = obj[z];
+          if (!r) return;
+          var nm = workerOf(r) || "미기록";
+          if (isExtRec(r)) nm = EXT_LABEL;
+          var o = map[nm] || (map[nm] = { name: nm, post: 0, remove: 0, proxy: 0 });
+          if (kind === "attach") o.post++; else o.remove++;
+          if (proxyOf(r)) o.proxy++;
+        });
+      });
+    });
+    return Object.keys(map).map(function (k) { return map[k]; })
+      .sort(function (a, b) { return (b.post + b.remove) - (a.post + a.remove) || byName(a.name, b.name); });
   }
 
   function statBucket() {
@@ -3335,6 +3565,13 @@ var App = (function () {
     return h;
   }
 
+  /* 날짜 상세 한 줄의 작업자 — 「황보선희 · 김기춘 · 김기춘 대행」(최대 3명) */
+  function evByLine(e) {
+    var list = (e && e.byList) || [];
+    if (!list.length) return (e && e.by) || "";
+    return list.slice(0, 3).join(" · ") + (list.length > 3 ? " 외 " + (list.length - 3) + "명" : "");
+  }
+
   function renderHistoryDay(data, ds) {
     var day = data.days[ds];
     var post = day ? day.post : 0, remove = day ? day.remove : 0;
@@ -3359,7 +3596,7 @@ var App = (function () {
         '<span class="ev-main"><b>' + esc(e.title || e.noticeId) + "</b>" +
         '<small>' + esc(STAT_KIND_LABEL[e.kind]) +
         (where ? " · " + esc(where) : "") +
-        (e.by ? " · " + esc(e.by) : "") +
+        (e.by ? " · " + esc(evByLine(e)) : "") +
         (e.team ? " (" + esc(e.team) + "조)" : "") + "</small></span>" +
         "</div>";
     });
@@ -3396,11 +3633,25 @@ var App = (function () {
     });
     h += "</div>";
 
+    /* 작업자별 처리 — 실제로 게시·제거한 사람 (2026-11-29 추가) */
+    var tally = statWorkerTally(NOTICES);
+    if (tally.length) {
+      h += '<div class="statcard"><div class="sec-h" style="margin:0 0 6px"><h3>작업자별 처리</h3>' +
+        '<span class="count">실제 작업자 · 구역 체크 1회 = 1건</span></div>' +
+        '<table class="itable">' +
+        tally.map(function (t) {
+          return "<tr><th>" + esc(t.name) +
+            (t.proxy ? " <span style='color:var(--violet);font-weight:800'>대행 " + t.proxy + "</span>" : "") +
+            "</th><td>게시 <b>" + t.post + "</b> · 제거 <b>" + t.remove + "</b>건</td></tr>";
+        }).join("") + "</table>" +
+        '<div class="f-hint" style="margin-top:7px">담당자와 다른 사람이 한 건은 <b>대행</b>으로 따로 셉니다. ' +
+        "누적·년월 탭은 게시물 1건 기준이라 숫자가 다를 수 있습니다.</div></div>";
+    }
+
     h += '<div class="sec-h"><h3>제거 이력 · 보관함</h3><span class="count">' + arch.length + "건</span></div>";
     h += renderArchiveBody();
     return h;
   }
-
   /* ---------- archive view ---------- */
   function renderArchiveBody() {
     var arch = NOTICES.filter(isArchived);
@@ -4821,6 +5072,37 @@ var App = (function () {
       else if (act === "chk-undo") {
         toggleZoneCheck(el.dataset.id, el.dataset.kind, el.dataset.zone, el.dataset.team);
       }
+      /* 실제 작업자(대행) 지정 — 카드 칩 · 일괄 · 직접 입력 (2026-11-29) */
+      else if (act === "w-set") {
+        setWorkerPick(el.dataset.id, el.dataset.kind, el.dataset.w || "");
+        render();
+        toast(el.dataset.w ? el.dataset.w + " 님으로 기록합니다 (담당자와 다르면 대행)" : "담당자 그대로 기록합니다");
+      }
+      else if (act === "w-bulk") {
+        var bw = el.dataset.w || "";
+        BULK_PAIRS.forEach(function (p) { setWorkerPick(p.id, p.kind, bw); });
+        render();
+        toast(bw ? "오늘 카드 " + BULK_PAIRS.length + "칸을 " + bw + " 님으로 지정했습니다 (대행)" : "모든 카드를 담당자 그대로 되돌렸습니다");
+      }
+      else if (act === "w-other") { openWorkerSheet(el.dataset.id, el.dataset.kind); }
+      else if (act === "w-pick") {
+        if (!pendingWorker) return;
+        pendingWorker.pick = el.dataset.w || "";
+        document.querySelectorAll('[data-act="w-pick"]').forEach(function (b) {
+          b.classList.toggle("on", (b.getAttribute("data-w") || "") === pendingWorker.pick);
+        });
+        var wi = document.getElementById("wName");
+        if (wi) wi.value = (pendingWorker.pick && guardNames().indexOf(pendingWorker.pick) < 0) ? pendingWorker.pick : "";
+      }
+      else if (act === "w-save") {
+        if (!pendingWorker) return;
+        var wv = (((document.getElementById("wName") || {}).value) || "").trim() || pendingWorker.pick || "";
+        setWorkerPick(pendingWorker.id, pendingWorker.kind, wv);
+        pendingWorker = null;
+        closeSheet();
+        render();
+        toast(wv ? wv + " 님으로 기록합니다 (담당자와 다르면 대행)" : "담당자 그대로 기록합니다");
+      }
       else if (act === "open-notice") { closeSheet(); setTimeout(function () { openNoticeSheet(el.dataset.id); }, 200); }
       else if (act === "dl-open") { requireAdmin(function () { openDeadlineSheet(el.dataset.id); }); }
       else if (act === "dl-save") { if (adminOnly("기한 변경")) saveDeadline(el.dataset.id); }
@@ -5286,6 +5568,18 @@ var App = (function () {
       extTeam: EXT_TEAM, extLabel: EXT_LABEL, canCheck: isAdmin,
       toggle: toggleZoneCheck, toggleExt: toggleExternalCheck,
       team: checkTeamOf, useful: function () { return renderDeploy(); }
+    },
+    /* 실제 작업자(대행) 검증용 — 2026-11-29 */
+    worker: {
+      names: guardNames, pick: workerPick, setPick: setWorkerPick,
+      of: workerOf, proxy: proxyOf, label: workerLabel,
+      rec: buildZoneRec, log: zoneLogEntry, resolve: resolveWorker,
+      tally: statWorkerTally, row: workerRowHtml, bulk: bulkWorkerHtml,
+      chips: workerChipsHtml, cell: recCellHtml, summary: noticeWorkersHtml,
+      zone: zoneStateLabel, last: function () { return LAST_WORKER; },
+      explicit: workerPickExplicit, day: function () { return LAST_DAY; },
+      clear: function () { WSEL = {}; },
+      inCard: function (id, kind) { return workerPick(id, kind); }
     },
     /* 첫 화면(시안 A) 검증용 */
     portal: {

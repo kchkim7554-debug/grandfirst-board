@@ -8,10 +8,10 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="풍경채 그랑퍼스트 게시판 관리 — 게시·제거 체크와 기한관리">
 <!-- 앱 아이콘 · 홈 화면 바로가기 — 아이콘 원본은 scripts/make_brand_assets.py (제일풍경채 로고 스캔) -->
-<link rel="icon" href="icons/icon.svg?v=20261129b" type="image/svg+xml">
-<link rel="icon" href="icons/favicon-32.png?v=20261129b" sizes="32x32" type="image/png">
-<link rel="icon" href="icons/favicon-16.png?v=20261129b" sizes="16x16" type="image/png">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png?v=20261129b">
+<link rel="icon" href="icons/icon.svg?v=20261129c" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png?v=20261129c" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/favicon-16.png?v=20261129c" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png?v=20261129c">
 <link rel="manifest" href="sandbox/manifest.json">
 <title>🧪 테스트용 (카피본) · 게시판 관리 시스템 · 풍경채 그랑퍼스트</title>
 <style>
@@ -373,6 +373,27 @@ html.fs-lg .slot-title{font-size:.62rem;}
 .chk.lock .zn{color:#5f6f82;font-size:.66rem;}
 .chk.lock .nm{color:#8b97a6;}
 .chk.lock.on{background:#f3f8f5;}
+/* ---------- 실제 작업자(대행) 지정 — 2026-11-29 ---------- */
+.wrow{display:flex;align-items:center;gap:5px;margin-top:9px;padding:6px 8px;border:1px solid #e6ecf4;
+  background:#f8fafd;border-radius:11px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.wrow::-webkit-scrollbar{display:none;}
+.wlab{flex:0 0 auto;font-size:.64rem;font-weight:800;color:var(--muted);letter-spacing:-.2px;padding-right:1px;}
+.wchip{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 9px;
+  font-size:.68rem;font-weight:800;color:var(--ink-2);min-height:30px;letter-spacing:-.3px;
+  font-family:inherit;white-space:nowrap;cursor:pointer;}
+.wchip:active{opacity:.7;}
+.wchip.on{background:var(--navy);border-color:var(--navy);color:#fff;}
+.wchip.more{border-style:dashed;color:var(--muted);}
+.wcur{margin-top:5px;font-size:.66rem;font-weight:700;color:#19457d;background:var(--blue-bg);
+  border:1px solid var(--blue-line);border-radius:9px;padding:5px 8px;letter-spacing:-.2px;line-height:1.45;}
+.wcur b{font-weight:800;}
+.wbulk{margin:9px 0 2px;padding:9px 10px 8px;background:#fff;border:1px solid var(--line);
+  border-radius:14px;box-shadow:0 4px 12px rgba(15,27,43,.04);}
+.wbulk-h{font-size:.72rem;font-weight:800;color:var(--navy);letter-spacing:-.3px;margin-bottom:5px;
+  display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;}
+.wbulk-h span{font-size:.62rem;font-weight:700;color:var(--muted);}
+.wbulk .wrow{margin-top:0;background:#f8fafd;}
 /* 사진 제목 1차 OCR 안내 */
 .ocr-note{
   margin-top:7px;border:1px solid var(--blue-line);background:var(--blue-bg);border-radius:10px;
@@ -957,6 +978,11 @@ body.pwa-bar{padding-bottom:calc(var(--tabh) + var(--sab) + 86px);}
   font-size:.76rem;color:var(--ink);background:#f6f8fb;border:1px solid #e6ecf4;border-radius:10px;
   padding:9px 10px;margin-top:7px;line-height:1.55;white-space:pre-wrap;word-break:keep-all;
 }
+/* 실제 작업자(대행) — 일일 알림 상세에서 누가 게시·제거했는지 */
+.aitem-w{
+  font-size:.7rem;font-weight:700;color:#19457d;background:#f1f7fd;border:1px dashed #cfe0f2;
+  border-radius:9px;padding:6px 8px;margin-top:6px;line-height:1.5;word-break:keep-all;
+}
 .acard{
   display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:12px;
   overflow:hidden;background:#eef1f5;margin-top:9px;position:relative;
@@ -1463,7 +1489,7 @@ html.fs-lg .q{min-height:88px;}
   <div class="topbar-in">
     <button class="homebtn" id="homeBtn" data-act="home" aria-label="홈으로" hidden>‹</button>
     <div class="brand" id="brand" aria-label="풍경채 그랑퍼스트">
-      <img class="mk" src="icons/logo-wordmark-white.png?v=20261129b" alt="제일풍경채" width="201" height="112">
+      <img class="mk" src="icons/logo-wordmark-white.png?v=20261129c" alt="제일풍경채" width="201" height="112">
       <span class="brd" aria-hidden="true"></span>
       <div class="bd">
         <div class="bd-t">게시판 관리</div>
@@ -1558,9 +1584,9 @@ html.fs-lg .q{min-height:88px;}
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
 <script>/* 앱 버전 — 배포할 때마다 sw.js 의 VERSION · version.json · 아래 ?v= 와 함께 올린다 (2026-11-28) */
-window.GF_APP_VERSION = "20261129b";</script>
+window.GF_APP_VERSION = "20261129c";</script>
 <script src="sandbox/env.js"></script>
-<script src="pwa.js?v=20261129b"></script>
-<script src="app.js?v=20261129b"></script>
+<script src="pwa.js?v=20261129c"></script>
+<script src="app.js?v=20261129c"></script>
 </body>
 </html>
