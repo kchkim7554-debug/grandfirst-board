@@ -1054,8 +1054,45 @@ var App = (function () {
     openSheet({ title: "게시물 상세", sub: mmdd(n.postedAt) + " 게시", html: noticeSheetHtml(id) });
   }
   /* 상세 모달 내용 — 관리 기능(기한 변경·수정·제거 완료 처리·삭제·재등록)은 관리자에게만 보인다 */
+  /* ---------- 이미 체크된 구역 — 실제 작업자 사후 수정 (관리자 전용 · 2026-11-29) ----------
+     저장 구조 { by(배정 담당자), team, at, worker?, proxy? } 에서 worker·proxy 만 다시 계산한다.
+     · 체크 시각(at)·조(team)·배정 담당자(by)는 손대지 않는다 — 체크 해제·재체크와 다르다.
+     · 실제 작업자가 담당자와 같아지면 worker·proxy 를 지워 원래 기록 모양으로 되돌린다. */
+  function rebuildZoneWorker(rec, worker) {
+    if (!rec) return null;
+    var out = { by: rec.by, team: rec.team, at: rec.at };
+    var w = String(worker == null ? "" : worker).trim(), b = String(rec.by || "").trim();
+    if (w && w !== b) { out.worker = w; out.proxy = true; }
+    return out;
+  }
+  /* 작업자 변경 이력(logs) 한 줄 — 누가 무엇을 어떤 값에서 어떤 값으로 */
+  function zoneWorkerLog(n, kind, zone, before, after) {
+    return {
+      noticeId: n.id, type: kind + "_worker", zone: zone,
+      by: after ? after.by : "", team: after ? after.team : "", at: nowTs(), title: n.title,
+      from: workerOf(before), to: workerOf(after),
+      actor: SESSION.role === "admin" ? (SESSION.admin || ADMIN_LABEL) : ""
+    };
+  }
+  /* 저장 내용 계산(순수) — 레코드 · 갱신 경로 · 이력 · 실제로 바뀌었는지 */
+  function zoneWorkerUpdates(n, kind, zone, worker) {
+    if (!n) return null;
+    var before = zoneCheck(n, kind, zone);
+    if (!before) return null;
+    var after = rebuildZoneWorker(before, worker);
+    var updates = {};
+    updates[DB_ROOT + "/notices/" + n.id + "/" + kind + "/" + zone] = after;
+    updates[DB_ROOT + "/notices/" + n.id + "/updatedAt"] = nowTs();
+    return {
+      before: before, after: after, updates: updates,
+      log: zoneWorkerLog(n, kind, zone, before, after),
+      changed: workerOf(before) !== workerOf(after),
+      keptAt: Number(before.at) === Number(after.at),
+      keptBy: before.by === after.by && before.team === after.team
+    };
+  }
   /* 상세 「구역별 기록」 한 칸 — 실제 작업자 · 대행이면 담당자 이름도 */
-  function recCellHtml(rec) {
+  function recCellHtml(rec, id, kind, zone) {
     if (!rec) return "☐";
     var w = workerOf(rec);
     var h = "☑ " + esc(w || "담당");
@@ -1064,7 +1101,82 @@ var App = (function () {
         '<br><span style="color:var(--muted)">담당 ' + esc(rec.by) + "</span>";
     }
     h += "<br><span style='color:var(--muted)'>" + tsText(rec.at) + "</span>";
+    h += zoneWorkerBtnHtml(id, kind, zone);
     return h;
+  }
+  /* 체크된 칸 옆 [✏️ 변경] — 관리자에게만 */
+  function zoneWorkerBtnHtml(id, kind, zone) {
+    if (!id || !zone || !isAdmin()) return "";
+    var verb = kind === "attach" ? "게시" : "제거";
+    return '<br><button class="zwedit" data-act="zw-open" data-id="' + esc(id) + '" data-kind="' + esc(kind) +
+      '" data-zone="' + esc(zone) + '" aria-label="' + esc(zoneName(zone) + " " + verb + " 작업자 변경") + '">✏️ 변경</button>';
+  }
+  /* 작업자 변경 시트 내용 — 이미 체크된 구역의 실제 작업자만 고른다 */
+  var pendingZoneWorker = null;
+  function zoneWorkerSheetHtml(id, kind, zone) {
+    var n = getNotice(id);
+    if (!n) return "";
+    var rec = zoneCheck(n, kind, zone);
+    if (!rec) return "";
+    var names = guardNames();
+    var verb = kind === "attach" ? "게시" : "제거";
+    var by = String(rec.by || "").trim(), curW = workerOf(rec);
+    var pick = pendingZoneWorker ? pendingZoneWorker.pick : (curW && curW !== by ? curW : "");
+    var h = '<p class="f-hint" style="margin:0 2px 10px">이미 체크된 <b>' + esc(zoneName(zone)) + " " + verb +
+      '</b> 기록입니다. 실제로 ' + verb + "한 사람만 바꿉니다.<br>" +
+      "체크 시각 <b>" + esc(tsText(rec.at)) + "</b> · 배정 담당자 <b>" + esc(by || "-") + "</b>" +
+      (rec.team ? " (" + esc(rec.team === EXT_TEAM ? EXT_LABEL : rec.team + "조") + ")" : "") +
+      " — 이 값과 조는 그대로 남습니다.</p>";
+    h += '<div class="wcur" style="margin:0 2px 12px">지금 기록 · <b>' + esc(workerLabel(rec) || by || "-") + "</b></div>";
+    h += '<div class="f-chips" id="zwChips">';
+    h += '<button class="f-chip' + (pick ? "" : " on") + '" data-act="zw-pick" data-w="">담당자 그대로' +
+      (by ? " (" + esc(by) + ")" : "") + "</button>";
+    names.forEach(function (nm) {
+      h += '<button class="f-chip' + (pick === nm ? " on" : "") + '" data-act="zw-pick" data-w="' + esc(nm) + '">' + esc(nm) + "</button>";
+    });
+    h += "</div>";
+    h += '<div class="fld" style="margin-top:12px"><label>다른 이름 직접 입력</label>' +
+      '<input class="f-in" id="zwName" maxlength="20" value="' + esc(pick && names.indexOf(pick) < 0 ? pick : "") + '" placeholder="예: 대행 온 사람 이름"></div>';
+    h += '<div class="form-actions"><button class="btn line" data-act="close-sheet" style="flex:1">취소</button>' +
+      '<button class="btn solid" data-act="zw-save" style="flex:1.3">이 작업자로 고치기</button></div>';
+    return h;
+  }
+  function openZoneWorkerSheet(id, kind, zone) {
+    var n = getNotice(id);
+    if (!n) return;
+    if (!zoneCheck(n, kind, zone)) { toast("아직 체크되지 않은 구역입니다"); return; }
+    pendingZoneWorker = { id: id, kind: kind, zone: zone, pick: "" };
+    var rec = zoneCheck(n, kind, zone);
+    var by = String(rec.by || "").trim(), curW = workerOf(rec);
+    pendingZoneWorker.pick = (curW && curW !== by) ? curW : "";
+    openSheet({ title: "작업자 변경", sub: n.title + " · " + zoneName(zone), html: zoneWorkerSheetHtml(id, kind, zone), form: true });
+  }
+  /* 저장 — 체크 시각·담당자·조는 그대로, 실제 작업자만 바꾼다 */
+  function saveZoneWorker() {
+    if (!pendingZoneWorker) return;
+    if (!adminOnly("작업자 변경")) return;
+    var it = pendingZoneWorker;
+    var n = getNotice(it.id);
+    if (!n) { pendingZoneWorker = null; closeSheet(); return; }
+    var typed = (((document.getElementById("zwName") || {}).value) || "").trim();
+    var val = typed || it.pick || "";
+    var plan = zoneWorkerUpdates(n, it.kind, it.zone, val);
+    if (!plan) { pendingZoneWorker = null; closeSheet(); toast("체크 기록이 없습니다"); return; }
+    var verb = it.kind === "attach" ? "게시" : "제거";
+    if (!plan.changed) {
+      pendingZoneWorker = null; closeSheet();
+      toast(zoneName(it.zone) + " " + verb + " 작업자가 이미 그대로입니다");
+      return;
+    }
+    pendingZoneWorker = null;
+    fbUpdate(plan.updates).then(function (ok) {
+      if (!ok) return;
+      writeLog(plan.log);
+      closeSheet();
+      setTimeout(function () { openNoticeSheet(n.id); }, 200);
+      toast(zoneName(it.zone) + " " + verb + " 작업자를 " +
+        (plan.after.proxy ? plan.after.worker + " 님(대행)" : plan.after.by + " 님") + "으로 바꿨습니다 · 체크 시각 그대로");
+    });
   }
   function noticeSheetHtml(id) {
     var n = getNotice(id);
@@ -1097,10 +1209,15 @@ var App = (function () {
     applicableZones(n).forEach(function (z) {
       var a = zoneCheck(n, "attach", z), d = zoneCheck(n, "detach", z);
       html += "<tr><td style='padding:4px 2px;font-weight:700'>" + esc(zoneName(z)) + "</td>" +
-        "<td style='text-align:center'>" + recCellHtml(a) + "</td>" +
-        "<td style='text-align:center'>" + recCellHtml(d) + "</td></tr>";
+        "<td style='text-align:center'>" + recCellHtml(a, id, "attach", z) + "</td>" +
+        "<td style='text-align:center'>" + recCellHtml(d, id, "detach", z) + "</td></tr>";
     });
-    html += "</table></div>";
+    html += "</table>";
+    if (isAdmin() && (attachedZones(n).length || Object.keys(n.detach || {}).length)) {
+      html += '<div class="f-hint" style="margin-top:7px">체크된 칸의 <b>✏️ 변경</b>으로 실제 작업자만 나중에 고칠 수 있습니다. ' +
+        "체크 시각·담당자·조는 그대로 남습니다.</div>";
+    }
+    html += "</div>";
 
     var btns = "";
     btns += '<div class="form-actions" style="flex-wrap:wrap">';
@@ -5116,6 +5233,20 @@ var App = (function () {
         render();
         toast(wv ? wv + " 님으로 기록합니다 (담당자와 다르면 대행)" : "담당자 그대로 기록합니다");
       }
+      /* 이미 체크된 구역의 작업자 사후 수정 (2026-11-29 · 관리자 전용) */
+      else if (act === "zw-open") {
+        requireAdmin(function () { openZoneWorkerSheet(el.dataset.id, el.dataset.kind, el.dataset.zone); });
+      }
+      else if (act === "zw-pick") {
+        if (!pendingZoneWorker) return;
+        pendingZoneWorker.pick = el.dataset.w || "";
+        document.querySelectorAll('[data-act="zw-pick"]').forEach(function (b) {
+          b.classList.toggle("on", (b.getAttribute("data-w") || "") === pendingZoneWorker.pick);
+        });
+        var zi = document.getElementById("zwName");
+        if (zi) zi.value = (pendingZoneWorker.pick && guardNames().indexOf(pendingZoneWorker.pick) < 0) ? pendingZoneWorker.pick : "";
+      }
+      else if (act === "zw-save") { saveZoneWorker(); }
       else if (act === "open-notice") { closeSheet(); setTimeout(function () { openNoticeSheet(el.dataset.id); }, 200); }
       else if (act === "dl-open") { requireAdmin(function () { openDeadlineSheet(el.dataset.id); }); }
       else if (act === "dl-save") { if (adminOnly("기한 변경")) saveDeadline(el.dataset.id); }
@@ -5593,7 +5724,11 @@ var App = (function () {
       explicit: workerPickExplicit, day: function () { return LAST_DAY; },
       dayWorker: function () { return DAY_WORKER; },
       clear: function () { WSEL = {}; },
-      inCard: function (id, kind) { return workerPick(id, kind); }
+      inCard: function (id, kind) { return workerPick(id, kind); },
+      /* 이미 체크된 구역의 작업자 사후 수정 — 2026-11-29 */
+      editRec: rebuildZoneWorker, editUpdates: zoneWorkerUpdates, editLog: zoneWorkerLog,
+      editBtn: zoneWorkerBtnHtml, editSheet: zoneWorkerSheetHtml, editOpen: openZoneWorkerSheet,
+      editSave: saveZoneWorker, editPending: function () { return pendingZoneWorker; }
     },
     /* 첫 화면(시안 A) 검증용 */
     portal: {

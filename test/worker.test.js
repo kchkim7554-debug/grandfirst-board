@@ -234,8 +234,127 @@ console.log("\n[5] 이력·통계 — 작업자별 처리");
   S.setHist({ tab: "cum", day: "" });
 }
 
-/* ---------- 6. 권한 규칙은 그대로 ---------- */
-console.log("\n[6] 권한 — 저장은 여전히 관리자만");
+/* ---------- 6. 이미 체크된 구역 — 작업자 사후 수정 (2026-11-29 카일 "기존꺼 담당자 수정도 가능?") ---------- */
+console.log("\n[6] 이미 체크된 구역 — 실제 작업자만 사후 수정 (시각·담당자·조 유지)");
+{
+  setRole("admin");
+  API.setToday("2026-11-29");
+  var base = clone(OLD_REC);
+
+  /* 순수 함수 — 레코드 다시 만들기 */
+  eq("옛 기록에 실제 작업자를 넣으면 대행 기록", W.editRec(base, "김기춘"),
+    { by: "조명수", team: "B", at: base.at, worker: "김기춘", proxy: true });
+  eq("체크 시각(at)·담당자(by)·조(team)는 그대로",
+    (function () { var r = W.editRec(base, "황보선희"); return [r.at, r.by, r.team]; })(),
+    [base.at, "조명수", "B"]);
+  eq("담당자와 같은 이름으로 되돌리면 worker·proxy 가 사라진다", W.editRec(NEW_REC, "조명수"),
+    { by: "조명수", team: "B", at: NEW_REC.at });
+  eq("빈 값도 원래 담당자 기록으로 복원", W.editRec(NEW_REC, ""),
+    { by: "조명수", team: "B", at: NEW_REC.at });
+  eq("앞뒤 공백은 무시", W.editRec(base, " 김기춘 "),
+    { by: "조명수", team: "B", at: base.at, worker: "김기춘", proxy: true });
+  ok("체크 기록이 없으면 null", W.editRec(null, "김기춘") === null);
+  ok("옛 기록을 담당자 그대로 두면 예전 구조 그대로(하위 호환)", !("worker" in W.editRec(base, "조명수")));
+
+  /* 저장 내용 — 경로 · 이력 · 유지 항목 */
+  O.load([clone(N)], clone(FAC));
+  var plan = W.editUpdates(N, "attach", "backA", "황보선희");
+  ok("저장 내용이 만들어진다", !!plan && !!plan.updates && !!plan.log);
+  eq("게시 기록 경로 그대로", Object.keys(plan.updates).sort(),
+    ["board/notices/W1/attach/backA", "board/notices/W1/updatedAt"]);
+  eq("저장 레코드 — 실제 작업자만 변경", plan.after,
+    { by: "김기춘", team: "B", at: N.attach.backA.at, worker: "황보선희", proxy: true });
+  ok("체크 시각 유지", plan.keptAt === true);
+  ok("담당자·조 유지", plan.keptBy === true);
+  ok("바뀌었다고 본다", plan.changed === true);
+  ok("체크 해제와 달리 상태(status)·보관일은 안 건드린다",
+    !("board/notices/W1/status" in plan.updates) && !("board/notices/W1/archivedAt" in plan.updates));
+  eq("이력(logs) — 작업자 변경 이력",
+    { noticeId: plan.log.noticeId, type: plan.log.type, zone: plan.log.zone, by: plan.log.by, team: plan.log.team, from: plan.log.from, to: plan.log.to },
+    { noticeId: "W1", type: "attach_worker", zone: "backA", by: "김기춘", team: "B", from: "김기춘", to: "황보선희" });
+  ok("이력에 누가 고쳤는지(actor) 남는다", plan.log.actor === "Admin" || !!plan.log.actor, String(plan.log.actor));
+  var plan2 = W.editUpdates(N, "detach", "backA", "김기춘");
+  ok("제거 기록이 없으면 null", plan2 === null);
+  var NX = clone(N);
+  NX.detach = { front: clone(OLD_REC) };
+  O.load([NX], clone(FAC));
+  var plan3 = W.editUpdates(NX, "detach", "front", "김기춘");
+  ok("제거 작업자 변경도 같은 길로", plan3 && plan3.log.type === "detach_worker" && plan3.after.at === OLD_REC.at);
+  var same = W.editUpdates(N, "attach", "backA", "김기춘");
+  ok("같은 사람으로 고치면 changed=false", same && same.changed === false);
+  O.load([clone(N)], clone(FAC));
+
+  /* 화면 — 상세 「구역별 기록」 의 ✏️ 변경 버튼 */
+  var btn = W.editBtn("W1", "attach", "backA");
+  ok("관리자에게는 체크된 칸에 ✏️ 변경 버튼", has(btn, 'data-act="zw-open"') && has(btn, "✏️ 변경") && has(btn, 'data-zone="backA"'));
+  ok("버튼 이름표(스크린리더)에 구역·게시 작업자 변경", has(btn, 'aria-label="후문A 게시 작업자 변경"') || has(btn, "작업자 변경"));
+  ok("id 없는 시험용 호출에는 버튼을 붙이지 않는다", W.editBtn("", "attach", "backA") === "");
+  var det = API.detail("W1");
+  ok("상세 구역별 기록에 체크된 칸마다 ✏️ 변경", has(det, 'data-act="zw-open"') && has(det, 'data-zone="front"') && has(det, 'data-zone="backB"'));
+  ok("상세에 작업자 변경 안내", has(det, "✏️ 변경") && has(det, "체크 시각·담당자·조는 그대로"));
+  ok("비관리자 상세에는 변경 버튼이 없다", (function () {
+    setRole(null); var d = API.detail("W1"); setRole("admin");
+    return !has(d, 'data-act="zw-open"') && has(d, "구역별 기록");
+  })());
+
+  /* 시트 — 지금 값·시각·담당자를 보여 주고 후보를 고르게 */
+  var sh = W.editSheet("W1", "attach", "backB");
+  ok("변경 시트에 체크 시각 안내", has(sh, "체크 시각"));
+  ok("변경 시트에 배정 담당자·조", has(sh, "조명수") && has(sh, "B조"));
+  ok("지금 기록은 대행으로 보인다", has(sh, "지금 기록") && has(sh, "김기춘 대행"));
+  ok("「담당자 그대로」로 복원 고르기", has(sh, 'data-act="zw-pick" data-w=""') && has(sh, "담당자 그대로"));
+  ok("등록된 대원을 후보로", has(sh, 'data-w="황보선희"') && has(sh, 'data-w="김기춘"'));
+  ok("직접 입력 칸·저장 버튼", has(sh, 'id="zwName"') && has(sh, 'data-act="zw-save"'));
+  var shOld = W.editSheet("W1", "attach", "front");
+  ok("옛 기록(대행 없다)은 「담당자 그대로」가 켜져 있다",
+    has(shOld, 'class="f-chip on" data-act="zw-pick" data-w=""') && !has(shOld, 'class="f-chip on" data-act="zw-pick" data-w="황보선희"'));
+  ok("체크 안 된 구역은 시트가 없다", W.editSheet("W1", "detach", "front") === "");
+
+  /* 저장 뒤 화면 반영 — 구역 칸 · 상세 · 홈 · 작업자별 통계 · 일일 알림 */
+  var NY = clone(N);
+  var py = W.editUpdates(NY, "attach", "backB", "황보선희");
+  NY.attach.backB = py.after;
+  O.load([NY], clone(FAC));
+  ok("구역 칸이 새 작업자로 바뀐다", has(D.chk(NY, "attach", "backB", "B"), "황보선희 대행"));
+  ok("구역 칸에 옛 작업자 이름은 안 남는다", !has(D.chk(NY, "attach", "backB", "B"), "김기춘"));
+  function tm(s) { var m = String(s).match(/<span class="tm">([^<]*)<\/span>/); return m ? m[1] : ""; }
+  ok("구역 칸에 체크 시각은 그대로", tm(D.chk(N, "attach", "backB", "B")) !== "" &&
+    tm(D.chk(N, "attach", "backB", "B")) === tm(D.chk(NY, "attach", "backB", "B")),
+    tm(D.chk(N, "attach", "backB", "B")) + " / " + tm(D.chk(NY, "attach", "backB", "B")));
+  ok("상세도 새 작업자", has(API.detail("W1"), "황보선희") && has(API.detail("W1"), "담당 조명수"));
+  ok("일일 알림 요약도 새 작업자", has(W.summary(NY), "후문B 황보선희 대행"));
+  var tal2 = W.tally(API.state().NOTICES);
+  function f2(nm) { for (var i = 0; i < tal2.length; i++) if (tal2[i].name === nm) return tal2[i]; return null; }
+  /* 수정 전: 황보선희 정문 1(본인) · 김기춘 후문A 1(본인)+후문B 1(대행) → 2
+     수정 후: 후문B 가 황보선희 대행으로 옮겨감 = 황보선희 2(대행 1) · 김기춘 1 */
+  ok("작업자별 통계 — 황보선희로 옮겨간다", !!f2("황보선희") && f2("황보선희").post === 2 && f2("황보선희").proxy === 1,
+    JSON.stringify(f2("황보선희")));
+  ok("작업자별 통계 — 김기춘 건수가 줄어든다", !!f2("김기춘") && f2("김기춘").post === 1 && f2("김기춘").proxy === 0,
+    JSON.stringify(f2("김기춘")));
+  ok("체크 시각(at)은 그대로 살아 있다", NY.attach.backB.at === NEW_REC.at);
+  ok("담당자·조는 그대로", NY.attach.backB.by === "조명수" && NY.attach.backB.team === "B");
+
+  /* 되돌리기 — 담당자로 복원하면 옛 구조로 */
+  var pz = W.editUpdates(NY, "attach", "backB", "조명수");
+  NY.attach.backB = pz.after;
+  O.load([NY], clone(FAC));
+  ok("담당자로 복원하면 worker·proxy 가 빠진다", !("worker" in NY.attach.backB) && !("proxy" in NY.attach.backB));
+  ok("복원 뒤 구역 칸은 이름만", has(D.chk(NY, "attach", "backB", "B"), "조명수") && !has(D.chk(NY, "attach", "backB", "B"), "대행"));
+  ok("복원해도 체크 시각은 그대로", NY.attach.backB.at === NEW_REC.at && pz.keptAt === true);
+
+  /* 외부업체 기록도 담당자(외부업체)로 되돌릴 수 있다 */
+  var EX = clone(N);
+  EX.attach.front = { by: "외부업체", team: "EXT", at: 1 };
+  O.load([EX], clone(FAC));
+  var pe = W.editUpdates(EX, "attach", "front", "김기춘");
+  ok("외부업체 기록에 실제 작업자를 남길 수 있다", pe && pe.after.by === "외부업체" && pe.after.worker === "김기춘" && pe.after.at === 1);
+  ok("외부업체로 되돌리면 옛 구조", !("worker" in W.editRec({ by: "외부업체", team: "EXT", at: 1, worker: "김기춘", proxy: true }, "외부업체")));
+  O.load([clone(N)], clone(FAC));
+  W.clear();
+}
+
+/* ---------- 7. 권한 규칙은 그대로 ---------- */
+console.log("\n[7] 권한 — 저장은 여전히 관리자만");
 {
   setRole(null);
   ok("비관리자 구역 체크는 저장 전에 막힌다", D.toggle("W1", "attach", "front", "A") === false);
