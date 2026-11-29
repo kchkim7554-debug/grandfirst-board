@@ -517,7 +517,7 @@ var App = (function () {
     root.innerHTML = '<div class="backdrop" data-act="close-sheet"></div>' +
       '<div class="sheet" id="sheet" data-form="' + (opts.form ? "1" : "0") + '">' +
       '<div class="sheet-grip"></div>' +
-      '<div class="sheet-head"><div><div class="sheet-title">' + esc(opts.title || "") + "</div>" +
+      '<div class="sheet-head"><div><div class="sheet-title">' + (opts.titleHtml || esc(opts.title || "")) + "</div>" +
       (opts.sub ? '<div class="sheet-sub">' + esc(opts.sub) + "</div>" : "") + "</div>" +
       '<button class="sheet-close" data-act="close-sheet" aria-label="닫기">×</button></div>' +
       '<div class="sheet-body">' + (opts.html || "") + "</div></div>";
@@ -3036,19 +3036,25 @@ var App = (function () {
     return parts.length ? "작업자 · " + parts.join(" / ") : "";
   }
   /* 표 — 년월일 | 내용 | 제거건수 | 담당 | (바로가기 화살표) */
+  function alertTableHead() {
+    return "<thead><tr>" +
+      "<th>년월일</th><th>내용</th><th class=\"ac\">제거건수</th><th class=\"ac\">담당</th><th class=\"ac ago\"><span class=\"sr\">보기</span></th>" +
+      "</tr></thead>";
+  }
   function alertTableHtml(rows) {
-    if (!ALERTS.length) {
-      return '<div class="empty-box">아직 07시 알림 기록이 없습니다.<br>매일 07:00 제거 알림이 날짜별로 이곳에 쌓입니다.</div>';
-    }
+    var wk = weeklyRowHtml();
+    var none = "";
     if (!rows || !rows.length) {
-      return '<div class="empty-box">조건에 맞는 알림이 없습니다.<br>조회 기간을 넓히거나 담당을 <b>전체</b>로 바꿔 보세요.</div>';
+      none = ALERTS.length
+        ? "조건에 맞는 알림이 없습니다.<br>조회 기간을 넓히거나 담당을 <b>전체</b>로 바꿔 보세요."
+        : "아직 07시 알림 기록이 없습니다.<br>매일 07:00 제거 알림이 날짜별로 이곳에 쌓입니다.";
     }
+    /* 주간일정도 없고 날짜 줄도 없는 첫 화면은 예전 그대로 안내 상자만 */
+    if (!wk && none) return '<div class="empty-box">' + none + "</div>";
     var cur = VIEW.date || "";
     var h = '<div class="statcard" style="padding:2px 2px 4px"><div class="tscroll">' +
-      '<table class="ptable atable"><thead><tr>' +
-      "<th>년월일</th><th>내용</th><th class=\"ac\">제거건수</th><th class=\"ac\">담당</th><th class=\"ac ago\"><span class=\"sr\">보기</span></th>" +
-      "</tr></thead><tbody>";
-    rows.forEach(function (a) {
+      '<table class="ptable atable">' + alertTableHead() + "<tbody>" + wk;
+    (rows || []).forEach(function (a) {
       var n = alertCount(a);
       var on = cur === a.date ? " sel" : "";
       h += '<tr class="atr' + on + '" data-act="alert-open" data-date="' + esc(a.date) + '" tabindex="0" role="link" aria-label="' +
@@ -3059,6 +3065,7 @@ var App = (function () {
         '<td class="ac">' + esc(shiftLabel(a) || "-") + "</td>" +
         '<td class="ac ago" aria-hidden="true">›</td></tr>';
     });
+    if (none) h += '<tr class="atr-none"><td colspan="5">' + none + "</td></tr>";
     return h + "</tbody></table></div></div>";
   }
   function alertByDate(date) {
@@ -3226,12 +3233,13 @@ var App = (function () {
     return h + "</div>";
   }
   /* =========================================================
-     5-1. 📅 주간일정 알림 (Firebase board/weekly_schedule)
+     5-1. 주간일정 알림 (Firebase board/weekly_schedule)
      · 한 주에 한 건 — 키는 그 주 월요일(YYYY-MM-DD). 주간 공지 일정을 그대로 옮겨 적는다.
-     · 알림 탭 맨 위 카드로 보여 준다. 날짜·시간·해당 동/장소를 한눈에.
-     · 조회자도 바로 보고, 관리자는 DB에서 고쳐 올린다(카드는 읽기 전용).
+     · 2026-11-29 개편 (사용자 요청) — 알림 탭 위를 차지하던 큰 카드를 없애고
+       「일일 알림」 표의 맨 위 한 줄로 넣는다. 줄을 누르면 이번 주 일정 1·2·3번이
+       바텀시트로 열린다(표를 다시 그리지 않고 그대로 읽는다).
+     · 조회자도 바로 보고, 관리자는 DB에서 고쳐 올린다(화면은 읽기 전용).
      ========================================================= */
-  var WK = { open: true };              /* 카드 펼침 상태 — 기본은 펼쳐서 보여 준다 */
 
   function weeklyList(w) {
     var src = w && w.items;
@@ -3322,31 +3330,79 @@ var App = (function () {
     if (foot) h += '<div class="wk-foot">참고 · ' + esc(foot) + "</div>";
     return h + "</div>";
   }
-  /* 카드 — 주간일정이 없으면 아무것도 그리지 않는다(기존 알림 목록 그대로) */
-  function weeklyHtml() {
+  /* 날짜 숫자가 없는 달력 아이콘 (2026-11-29 사용자 요청 "아이콘 내부 17 숫자")
+     안드로이드·안드로이드웹뷰의 이모지 📅 · 🗓️ 는 「JUL 17」처럼 날짜 숫자가 찍혀 나온다.
+     폰의 글꼴에 상관없이 늘 같은 모양이 되도록 SVG 로 직접 그린다 — 숫자는 넣지 않고
+     달력 칸 자리에 점 5개만 찍어 「달력」임을 알아보게 한다. */
+  function wkCalIcon(cls) {
+    return '<svg class="calico wkin' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" ' +
+      'aria-hidden="true" focusable="false">' +
+      '<rect x="3.2" y="4.7" width="17.6" height="15.9" rx="3.4" fill="#fff" ' +
+      'stroke="#123a63" stroke-width="1.7"/>' +
+      '<path d="M4.3 6.4h15.4c.68 0 1.1.46 1.1 1.1v1.2H3.2V7.5c0-.64.42-1.1 1.1-1.1z" fill="#123a63"/>' +
+      '<path d="M7.9 2.9v3.1M16.1 2.9v3.1" stroke="#123a63" stroke-width="1.9" stroke-linecap="round"/>' +
+      '<circle cx="8.5" cy="12.8" r="1" fill="#8aa3bd"/>' +
+      '<circle cx="12" cy="12.8" r="1" fill="#8aa3bd"/>' +
+      '<circle cx="15.5" cy="12.8" r="1" fill="#8aa3bd"/>' +
+      '<circle cx="8.5" cy="16.6" r="1" fill="#8aa3bd"/>' +
+      '<circle cx="12" cy="16.6" r="1" fill="#8aa3bd"/>' +
+      "</svg>";
+  }
+  /* 목록 한 줄에 넣을 짧은 내용 — 「2026 소방시설 종합점검 외 2건」 */
+  function weeklySummary(w) {
+    var items = weeklyList(w);
+    if (!items.length) return "이번 주에 등록된 일정이 없습니다";
+    var first = items[0].title || items[0].name || "일정";
+    return first + (items.length > 1 ? " 외 " + (items.length - 1) + "건" : "");
+  }
+  /* 「일일 알림」 표의 맨 위 한 줄 — 주간일정이 없거나 선택조회 탭이면 아무것도 그리지 않는다.
+     정렬(최신순·오래된순)을 바꿔도 늘 날짜 줄보다 위에 있도록 표를 그릴 때 첫 줄로 넣는다. */
+  function weeklyRowHtml() {
+    if (AZ.tab === "query") return "";      /* 선택조회 탭에는 끼어들지 않는다 */
     var w = weeklyCurrent();
     if (!w) return "";
     var t = TODAY || todayStr();
     var items = weeklyList(w);
-    var h = '<div class="wkcard' + (WK.open ? "" : " closed") + '" id="weeklyCard">' +
-      '<div class="wk-h"><span class="wk-t"><span class="wk-ico">📅</span> ' + esc(w.title || "주간일정 알림") + "</span>" +
-      '<span class="wk-tag">' + esc(weeklyTag(w, t)) + "</span>" +
-      '<button class="wk-toggle" data-act="wk-toggle" aria-expanded="' + (WK.open ? "true" : "false") +
-      '" aria-controls="weeklyBody">' + (WK.open ? "접기" : "펼치기") + "</button></div>" +
-      '<div class="wk-range">' + esc(mmdd(w.start)) + " (" + esc(weekday(w.start)) + ") ~ " +
-      esc(mmdd(w.end)) + " (" + esc(weekday(w.end)) + ")" +
-      (items.length ? " · 일정 " + items.length + "건" : "") + "</div>" +
-      '<div class="wk-b" id="weeklyBody">';
+    var sum = weeklySummary(w);
+    var rng = mmdd(w.start) + "~" + mmdd(w.end);
+    return '<tr class="atr wkrow" data-act="wk-open" tabindex="0" role="button" aria-label="' +
+      esc("주간일정 알림 " + rng + " " + sum + " — 눌러서 자세히 보기") + '">' +
+      '<th scope="row"><span class="wkrow-t">' + wkCalIcon() + "주간일정</span>" +
+      '<small class="wkrow-r">' + esc(rng) + "</small></th>" +
+      '<td class="al">' + esc(sum) + "</td>" +
+      '<td class="ac" aria-label="일정 ' + items.length + '건">' + (items.length ? items.length + "건" : "-") + "</td>" +
+      '<td class="ac"><span class="wkrow-tag">' + esc(weeklyTag(w, t)) + "</span></td>" +
+      '<td class="ac ago" aria-hidden="true">›</td></tr>';
+  }
+  /* 눌렀을 때 열리는 상세 시트 본문 — 1·2·3번 일정을 날짜·시간·동/장소까지 그대로 */
+  function weeklySheetHtml(w) {
+    w = w || weeklyCurrent();
+    if (!w) return "";
+    var t = TODAY || todayStr();
+    var items = weeklyList(w);
+    var h = '<div class="wksheet">';
     if (!items.length) h += '<div class="wk-none">이번 주에 등록된 일정이 없습니다.</div>';
     items.forEach(function (it, i) { h += weeklyItemHtml(it, i, t); });
-    return h + "</div></div>";
+    return h + "</div>";
+  }
+  function openWeeklySheet() {
+    var w = weeklyCurrent();
+    if (!w) return;
+    var t = TODAY || todayStr();
+    var items = weeklyList(w);
+    openSheet({
+      titleHtml: wkCalIcon("wkin-sheet") + "주간일정 알림",
+      sub: mmdd(w.start) + " (" + weekday(w.start) + ") ~ " +
+        mmdd(w.end) + " (" + weekday(w.end) + ")" +
+        (items.length ? " · 일정 " + items.length + "건" : "") + " · " + weeklyTag(w, t),
+      html: weeklySheetHtml(w)
+    });
   }
 
   function alertBodyHtml() {
     var rows = alertFiltered();
     var h = "";
     if (AZ.tab === "query") h += alertQueryHtml();
-    else h += weeklyHtml();          /* 알림 탭 맨 위 — 이번 주 주간일정 카드 */
     h += '<div class="srow"><span class="scnt">' + (AZ.tab === "query" ? "조회 결과 " : "전체 ") +
       alertCountText(rows) + "</span>" +
       '<button class="mini-btn" data-act="alert-sort">' + (AZ.sort === "asc" ? "오래된순 ↑" : "최신순 ↓") + "</button></div>";
@@ -5313,19 +5369,7 @@ var App = (function () {
         render();
       }
       else if (act === "alert-query") { render(); }
-      else if (act === "wk-toggle") {
-        /* 주간일정 카드 접기/펼치기 — 화면을 다시 그리지 않고 카드만 바꾼다 */
-        WK.open = !WK.open;
-        var wc = document.getElementById("weeklyCard");
-        if (wc) {
-          wc.classList.toggle("closed", !WK.open);
-          var wb = wc.querySelector('[data-act="wk-toggle"]');
-          if (wb) {
-            wb.textContent = WK.open ? "접기" : "펼치기";
-            wb.setAttribute("aria-expanded", WK.open ? "true" : "false");
-          }
-        } else render();
-      }
+      else if (act === "wk-open") { openWeeklySheet(); }
       else if (act === "alert-range-reset") {
         AZ.from = ""; AZ.to = ""; AZ.shift = "all"; AZ.open = "";
         render();
@@ -5536,13 +5580,14 @@ var App = (function () {
       pwSubmit();
     });
 
-    /* 키보드로 표의 날짜 행을 고르고 Enter/스페이스로 상세 화면 열기 */
+    /* 키보드로 표의 줄을 고르고 Enter/스페이스로 연다 — 날짜 줄은 상세 화면, 주간일정 줄은 시트 */
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Enter" && e.key !== " ") return;
-      var tr = e.target && e.target.closest ? e.target.closest('tr[data-act="alert-open"]') : null;
-      if (!tr) return;
-      e.preventDefault();
-      go("#/alerts/" + tr.dataset.date);
+      if (!e.target || !e.target.closest) return;
+      var tr = e.target.closest('tr[data-act="alert-open"]');
+      if (tr) { e.preventDefault(); go("#/alerts/" + tr.dataset.date); return; }
+      var wr = e.target.closest('tr[data-act="wk-open"]');
+      if (wr) { e.preventDefault(); openWeeklySheet(); }
     });
 
     window.addEventListener("hashchange", function () {
@@ -5673,8 +5718,10 @@ var App = (function () {
     boardUrl: boardUrl, boardLink: boardLink, alertCopyText: alertCopyText, hash: parseHash,
     /* 07시 알림 검증용 */
     weekly: {
-      set: setWeekly, current: weeklyCurrent, html: weeklyHtml, items: weeklyList, days: weeklyDays,
-      state: function () { return WEEKLY; }, ui: function () { return WK; }
+      set: setWeekly, current: weeklyCurrent, items: weeklyList, days: weeklyDays,
+      row: weeklyRowHtml, sheet: weeklySheetHtml, open: openWeeklySheet,
+      summary: weeklySummary, icon: wkCalIcon,
+      state: function () { return WEEKLY; }
     },
     alerts: {
       set: setAlerts, rows: alertFiltered, hit: alertHit, table: alertTableHtml,

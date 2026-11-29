@@ -123,7 +123,7 @@ board/
                attach{구역:담당·시각} / detach{구역:담당·시각}
   logs/        누가·언제·무엇을 했는지 기록(추가 전용)
   daily_alerts/{YYYY-MM-DD}  07시 제거 알림 기록(날짜별 1건, 대상 없는 날도 남김)
-  weekly_schedule/{YYYY-MM-DD}  📅 주간일정 알림(주당 1건, 키 = 그 주 월요일) — 알림 탭 맨 위 카드
+  weekly_schedule/{YYYY-MM-DD}  주간일정 알림(주당 1건, 키 = 그 주 월요일) — 알림 탭 표의 맨 위 한 줄(누르면 시트)
   moves/{id}   이동 대기 목록 — 이동 탭에서 등록하고 배포 탭에서 [이동 확정]해야 실제 반영
                {noticeId, title, src(이동전 대상), dst(이동후 대상), fromText, toText, by, at, status:"pending"}
   sandbox/     🧪 테스트용 카피본 전용 데이터 (원본 config·notices·logs·alerts 와 완전 분리)
@@ -193,11 +193,20 @@ board/
 - 수동 추가(예: 보정):
   `curl -X PUT -H 'Content-Type: application/json' --data @daily.json https://grandfirst-board-default-rtdb.asia-southeast1.firebasedatabase.app/board/daily_alerts/2026-11-20.json`
 
-## 📅 주간일정 알림 (알림 탭 맨 위 카드)
+## 주간일정 알림 (알림 탭 표의 맨 위 한 줄)
 
-관리사무소가 주간 공지 일정을 내려 주면 `알림` 탭 **맨 위 카드**로 올립니다(2026-11-29 추가).
+관리사무소가 주간 공지 일정을 내려 주면 `알림` 탭 **`일일 알림` 표의 맨 위 한 줄**로 올립니다(2026-11-29 추가 · 같은 날 개편).
 웹은 `/board/weekly_schedule` 을 실시간으로 구독하므로, DB에 올리면 열려 있는 화면이 바로 바뀝니다.
-아래 `게시물 제거 대상 일일 알림` 표와 스크롤은 그대로이고, 카드는 `접기/펼치기` 로 접을 수 있습니다.
+
+- **2026-11-29 사용자 요청** — “큰 카드 전체 동그라미 · 리스트에 반영바람”, “아이콘 내부 17 숫자”.
+  알림 탭 위를 차지하던 큰 펼침 카드를 없애고, 아래 표의 **첫 줄**로 넣었습니다.
+  줄 모양: `[달력 아이콘] 주간일정` + 기간 배지 `11/30~12/06` | 내용 `2026 소방시설 종합점검 외 2건` | 건수 `3건` | 주 표시(`이번 주`) | `›`.
+- 줄을 누르면 **주간일정 상세 시트**(아래에서 올라오는 바텀시트)가 열려 1·2·3번 일정을 날짜·시간·해당 동/장소·근무일·참고까지 한눈에 봅니다.
+- **정렬(최신순·오래된순)을 바꿔도 주간일정 줄은 늘 맨 위**입니다(표를 그릴 때 첫 줄로 넣습니다).
+- **선택조회 탭과 날짜 상세 화면(`#/alerts/YYYY-MM-DD`)에는 끼어들지 않습니다.**
+- 달력 아이콘은 **날짜 숫자가 없는 SVG**(`wkCalIcon`)입니다 — 안드로이드·웹뷰의 이모지 `📅`·`🗓️` 가 `JUL 17` 처럼 날짜 숫자를 찍어 보이던 것을 없앴습니다.
+  시트 제목에도 같은 아이콘을 씁니다.
+- 주간일정이 없으면 줄 자체가 없고, 07시 기록도 없으면 예전처럼 안내 상자만 나옵니다.
 
 ```jsonc
 /board/weekly_schedule/2026-11-30          // 키 = 그 주 월요일
@@ -217,7 +226,7 @@ board/
 }
 ```
 
-- 화면: 제목 `📅 주간일정 알림` + 주 표시(`이번 주`·`다음 주`·`지난 주`) + 기간(`11/30 (월) ~ 12/06 (일) · 일정 3건`).
+- 화면(상세 시트): 부제 `11/30 (월) ~ 12/06 (일) · 일정 3건 · 이번 주`.
   항목마다 번호·제목·시간 알약, 안내 한 줄, `days` 의 날짜 줄(해당 동/장소), `badge`(예: 근무일), `footnote`(참고).
 - **오늘 날짜 줄**은 주황색으로 강조하고 `오늘` 칩을 붙입니다. 지난 날짜 줄은 흐리게.
 - 어느 주를 보여 줄까: 오늘이 든 주 → 없으면 가장 가까운 다음 주 → 그것도 없으면 가장 최근 주.
@@ -226,7 +235,7 @@ board/
 - 게시: `weekly_schedule.json` 을 고친 뒤
   `python3 scripts/publish_weekly_schedule.py` (`--dry` 확인 · `--sandbox` 카피본에만 · `--file` 다른 파일)
   → `/board/weekly_schedule/{월요일}.json` 으로 PUT 하고 되읽어 확인합니다.
-- 카드는 읽기 전용입니다(조회자도 그대로 봄). 고칠 일이 있으면 DB 값이나 `weekly_schedule.json` 을 고쳐 다시 게시합니다.
+- 읽기 전용입니다(조회자도 그대로 봄). 고칠 일이 있으면 DB 값이나 `weekly_schedule.json` 을 고쳐 다시 게시합니다.
 
 - Firebase 프로젝트: `grandfirst-board` (Spark 무료, 결제카드 없음)
 - Database URL: `https://grandfirst-board-default-rtdb.asia-southeast1.firebasedatabase.app` (싱가포르)
@@ -282,7 +291,7 @@ board/
 - `make_removal_card.py` — 안내 문구 + 체크 배치도 + 게시물 사진을 한 장의 공지 카드로 합성
 - `seed_firebase.py` — `notices_real.json`을 Firebase `/board/notices.json`으로 PUT 하는 스크립트(설정 `config`는 보존)
 - `test/order.test.js` · `test/stats.test.js` · `test/alerts.test.js` · `test/weekly.test.js` · `test/create.test.js` · `test/deploy.test.js` · `test/ocr.test.js` · `test/portal.test.js` · `test/welcome.test.js` · `test/admin.test.js` · `test/sandbox.test.js` · `test/pwa.test.js` · `test/scrolllock.test.js` · `test/run_quickjs.py` —
-  겹침 순번 45 · 통계 66 · 일일 알림 73 · 주간일정 51 · 생성·이동 88 · 게시·제거 배포 72 · 사진 제목 OCR 49 · 첫 화면 46 · 첫 진입 팝업 24 · 관리자 권한 32 · 카피본 환경 6 · 설치·업데이트 41 · 스크롤 잠금 40 = **633개** 검증(실 DB 미사용)
+  겹침 순번 45 · 통계 66 · 일일 알림 73 · 주간일정 75 · 생성·이동 88 · 게시·제거 배포 72 · 사진 제목 OCR 49 · 첫 화면 46 · 첫 진입 팝업 24 · 관리자 권한 32 · 카피본 환경 6 · 설치·업데이트 41 · 스크롤 잠금 40 = **657개** 검증(실 DB 미사용)
   + `index.html` 껍데기(상단바·상단바 파랑·절반 높이·Admin 칩·⚙ 설정·5탭바·배지·세로 간격·캐시 버전·PWA 서비스 워커·매니페스트 테마색·설치/업데이트 배너·버전 일치) 69개
   + 카피본(🧪 배너·`<base>` 공용 에셋·`board/sandbox`·자동 Admin·원본 동기·닉네임 잔존·복사 링크 주소) 21개
 - `sandbox/index.html` — 🧪 테스트용 카피본 화면(생성물, 손으로 고치지 않음) · `sandbox/env.js` — 카피본 DB·권한 설정
