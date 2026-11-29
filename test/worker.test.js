@@ -348,6 +348,10 @@ console.log("\n[6] 이미 체크된 구역 — 실제 작업자만 사후 수정
   O.load([EX], clone(FAC));
   var pe = W.editUpdates(EX, "attach", "front", "김기춘");
   ok("외부업체 기록에 실제 작업자를 남길 수 있다", pe && pe.after.by === "외부업체" && pe.after.worker === "김기춘" && pe.after.at === 1);
+  EX.attach.front = pe.after;
+  O.load([EX], clone(FAC));
+  var tex = W.tally(API.state().NOTICES);
+  ok("작업자를 적은 외부업체 기록은 그 사람으로 센다", tex.some(function (t) { return t.name === "김기춘"; }) && !tex.some(function (t) { return t.name === "외부업체"; }), JSON.stringify(tex));
   ok("외부업체로 되돌리면 옛 구조", !("worker" in W.editRec({ by: "외부업체", team: "EXT", at: 1, worker: "김기춘", proxy: true }, "외부업체")));
   O.load([clone(N)], clone(FAC));
   W.clear();

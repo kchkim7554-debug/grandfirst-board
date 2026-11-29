@@ -1172,6 +1172,12 @@ var App = (function () {
     fbUpdate(plan.updates).then(function (ok) {
       if (!ok) return;
       writeLog(plan.log);
+      /* 리스너 반영을 기다리지 않고 화면부터 바로 고친다(저장값은 위에서 이미 씀) */
+      var tgt = getNotice(n.id);
+      if (tgt) {
+        tgt[it.kind] = Object.assign({}, tgt[it.kind] || {});
+        tgt[it.kind][it.zone] = plan.after;
+      }
       closeSheet();
       setTimeout(function () { openNoticeSheet(n.id); }, 200);
       toast(zoneName(it.zone) + " " + verb + " 작업자를 " +
@@ -3533,7 +3539,7 @@ var App = (function () {
           var r = obj[z];
           if (!r) return;
           var nm = workerOf(r) || "미기록";
-          if (isExtRec(r)) nm = EXT_LABEL;
+          if (isExtRec(r) && !r.worker) nm = EXT_LABEL;   /* 외부업체 기록도 작업자로 잡는다(작업자를 적었으면 그 이름) */
           var o = map[nm] || (map[nm] = { name: nm, post: 0, remove: 0, proxy: 0 });
           if (kind === "attach") o.post++; else o.remove++;
           if (proxyOf(r)) o.proxy++;
