@@ -48,19 +48,20 @@
   f.addEventListener("load", function () {
     dress();
     /* 처리 이력 탭·맨 아래까지 내리기 — 데이터가 늦게 와도 몇 초 동안 다시 맞춘다 */
-    if (qs.get("tab") === "log") {
-      try {
-        var b = f.contentDocument.querySelectorAll(".seg-tab");
-        if (b && b[2]) b[2].click();
-      } catch (e) {}
-    }
-    if (qs.get("y") === "bottom") {
-      var n = 0;
-      var iv = setInterval(function () {
-        dress(); toBottom();
-        if (++n > 25) clearInterval(iv);
-      }, 300);
-    }
+    var tabLog = qs.get("tab") === "log";
+    var bottom = qs.get("y") === "bottom";
+    var n = 0;
+    var iv = setInterval(function () {
+      dress();
+      if (tabLog) {
+        try {
+          var b = f.contentDocument.querySelectorAll(".seg-tab");
+          if (b && b[2] && !b[2].classList.contains("on")) b[2].click();
+        } catch (e) {}
+      }
+      if (bottom) toBottom();
+      if (++n > 30) clearInterval(iv);
+    }, 300);
   });
   f.src = "../index.html" + hash;
 </script>
