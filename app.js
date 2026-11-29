@@ -2897,7 +2897,7 @@ var App = (function () {
     if (isAdmin) {
       h += '<div class="statcard"><div class="sec-h" style="margin:0 0 8px"><h3>데이터 관리</h3></div>' +
         '<button class="btn line wide" data-act="export-json" style="margin-bottom:7px">전체 데이터 내보내기 (JSON 복사)</button>' +
-        '<button class="btn line wide" data-act="go" data-go="#/history" style="margin-bottom:7px">게시물 이력·보관함 열기</button>' +
+        '<button class="btn line wide" data-act="go" data-go="#/history" style="margin-bottom:7px">게시물 이력 및 통계 열기</button>' +
         '<button class="btn danger wide" data-act="del-test">테스트 데이터 일괄 삭제</button>' +
         '<div class="f-hint" style="margin-top:7px">Database: grandfirst-board-default-rtdb (asia-southeast1) · Spark 무료 요금제</div></div>';
     }
@@ -3839,7 +3839,19 @@ var App = (function () {
         "누적·년월 탭은 게시물 1건 기준이라 숫자가 다를 수 있습니다.</div></div>";
     }
 
-    h += '<div class="sec-h"><h3>제거 이력 · 보관함</h3><span class="count">' + arch.length + "건</span></div>";
+    /* 제거 이력 · 보관함은 기록이 계속 쌓여 별도 화면으로 분리했다 (2026-11-29 요청) */
+    h += '<button class="btn line wide archlink" data-act="go" data-go="#/archive">' +
+      "<span>📦 제거 이력 · 보관함 보기 (" + arch.length + "건)</span>" +
+      '<span class="ch" aria-hidden="true">›</span></button>';
+    h += '<p class="note">제거 기록은 건수가 쌓여 <b>별도 화면</b>에서 봅니다. 날짜·번호 칩과 제목 검색도 그 화면에 있습니다.</p>';
+    return h;
+  }
+
+  /* ---------- 4-4. 제거 이력 · 보관함 화면 (2026-11-29 분리) ----------
+     처리 이력 탭 아래에 있던 목록(날짜·번호 칩 · 제목 검색 · 제거 기록 카드)을 그대로 옮겨 왔다. */
+  function renderArchive() {
+    var arch = NOTICES.filter(isArchived);
+    var h = '<div class="sec-title"><h2>📦 제거 이력 · 보관함</h2><span class="hint">제거 완료 ' + arch.length + "건</span></div>";
     h += renderArchiveBody();
     return h;
   }
@@ -4965,7 +4977,10 @@ var App = (function () {
     if (k === "create") return { name: "create", tab: (p[1] === "move" ? "move" : "new") };
     if (k === "deploy" || k === "tasks") return { name: "deploy" };
     if (k === "status") return { name: "status" };
-    if (k === "history" || k === "archive" || k === "stats") return { name: "history" };
+    /* #/archive — 제거 이력 · 보관함 전용 화면 (2026-11-29 분리) · #/stats/archive 도 같은 곳 */
+    if (k === "archive") return { name: "archive" };
+    if (k === "stats" && p[1] === "archive") return { name: "archive" };
+    if (k === "history" || k === "stats") return { name: "history" };
     if (k === "alerts") {
       /* #/alerts/2026-11-26 — 날짜 상세 화면 */
       var adDate = /^\d{4}-\d{2}-\d{2}$/.test(p[1] || "") ? p[1] : "";
@@ -4979,10 +4994,24 @@ var App = (function () {
     return { name: "home" };
   }
   /* 서브 화면에서는 상단에 '‹' 버튼을 보인다. 탭바에 있는 화면(홈·생성·배포·제거·알림)은 탭바로 이동한다. */
-  var BACK_SCREENS = ["status", "history", "admin", "info", "building"];
+  var BACK_SCREENS = ["status", "history", "admin", "info", "building", "archive"];
   function syncChrome() {
     var hb = document.getElementById("homeBtn");
-    if (hb) hb.hidden = BACK_SCREENS.indexOf(VIEW.name) < 0;
+    if (hb) {
+      hb.hidden = BACK_SCREENS.indexOf(VIEW.name) < 0;
+      /* 제거 이력 · 보관함은 「이력 및 통계」에서 들어오므로 ‹ 는 그 화면으로 돌아간다 */
+      if (VIEW.name === "archive") {
+        hb.setAttribute("data-act", "go");
+        hb.setAttribute("data-go", "#/history");
+        hb.setAttribute("aria-label", "이력 및 통계로");
+        hb.setAttribute("title", "이력 및 통계로");
+      } else {
+        hb.setAttribute("data-act", "home");
+        hb.removeAttribute("data-go");
+        hb.setAttribute("aria-label", "홈으로");
+        hb.setAttribute("title", "홈으로");
+      }
+    }
     syncLive();
     if (document.body) {
       document.body.classList.toggle("bg-home", VIEW.name === "home");
@@ -5016,6 +5045,7 @@ var App = (function () {
     else if (VIEW.name === "deploy") h = renderDeploy();
     else if (VIEW.name === "status") h = renderStatus();
     else if (VIEW.name === "history") h = renderHistory();
+    else if (VIEW.name === "archive") h = renderArchive();
     else if (VIEW.name === "alerts") h = renderAlerts();
     else if (VIEW.name === "admin") h = renderAdmin();
     else if (VIEW.name === "info") h = renderInfo();
@@ -5038,6 +5068,8 @@ var App = (function () {
     setBadge("menuAlertBadge", n);
     var s = summary();
     setBadge("menuDeployBadge", s.pending + s.removing);
+    /* 더보기 메뉴 「📦 제거 이력 · 보관함」 건수 (2026-11-29 분리) */
+    setBadge("menuArchiveBadge", NOTICES.filter(isArchived).length);
   }
   /* 하단 고정 5탭바 — 지금 보는 화면을 켜고 배지 숫자를 맞춘다 */
   var TAB_OF = { home: "home", create: "create", deploy: "deploy", alerts: "alerts" };
@@ -5758,6 +5790,14 @@ var App = (function () {
       },
       setHist: function (o) { Object.keys(o || {}).forEach(function (k) { HIST[k] = o[k]; }); },
       html: function () { return renderHistory(); }
+    },
+    /* 제거 이력 · 보관함 화면 검증용 — 2026-11-29 처리 이력 탭에서 분리 */
+    archive: {
+      html: function () { return renderArchive(); },
+      body: function () { return renderArchiveBody(); },
+      filter: function () { return ARCH_FILTER; },
+      setFilter: function (o) { Object.keys(o || {}).forEach(function (k) { ARCH_FILTER[k] = o[k]; }); },
+      reset: function () { ARCH_FILTER = { date: "all", slot: "all", q: "" }; }
     },
     /* 게시물 배포·제거(게시·제거 체크) 화면 검증용 */
     deploy: {

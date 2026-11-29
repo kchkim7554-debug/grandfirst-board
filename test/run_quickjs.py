@@ -78,6 +78,13 @@ def check_shell():
     ok("배포·제거·알림 탭 배지", has(html, 'id="tbDeployBadge"') and has(html, 'id="tbAlertBadge"'))
     ok("더보기 시트(게시 상태·이력·통계·설정)", has(html, 'id="moreSheet"')
        and has(html, 'data-go="#/status"') and has(html, 'data-go="#/history"'))
+    # 2026-11-29 — 처리 이력 탭에 있던 제거 이력·보관함을 별도 화면(#/archive)으로 분리
+    ok("더보기 시트 — 📦 제거 이력 · 보관함 별도 메뉴(건수 배지)",
+       has(html, 'data-go="#/archive"') and has(html, "📦 제거 이력 · 보관함")
+       and has(html, 'id="menuArchiveBadge"'))
+    ok("더보기 메뉴 배지 스타일", ".moreSheet .msrow .mbdg{" in html and ".moreSheet .msrow .mbdg[hidden]{display:none;}" in html)
+    ok("보관함으로 가는 버튼 스타일(.archlink)", ".btn.archlink{" in html)
+    ok("더보기 배지 숫자를 app.js 가 채움", 'setBadge("menuArchiveBadge"' in read("app.js"))
     ok("탭바가 본문을 가리지 않도록 여백(--tabh)", "--tabh" in html and "padding-bottom:calc(var(--tabh)" in html)
     # 2026-11-26 사용자 지적 — 탭바 아래 흰 여백 제거(50px 강제 금지) · 탭바 바탕은 파랑 계열
     ok("탭바 아래 여백은 안전영역만(50px 강제 아님)",

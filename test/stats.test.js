@@ -235,6 +235,82 @@ console.log("\n[5] 화면 렌더");
   S.setHist({ day: "" });
 }
 
+/* ---------- 6. 제거 이력 · 보관함 별도 화면 (2026-11-29 분리) ----------
+   처리 이력 탭에는 구역별 게시 현황·작업자별 처리만 남고,
+   보관 목록(날짜·번호 칩 · 제목 검색 · 제거 기록 카드)은 #/archive 화면으로 옮겼다. */
+console.log("\n[6] 제거 이력 · 보관함 별도 화면");
+{
+  var A = globalThis.__boardTest.archive;
+  var B = globalThis.__boardTest;
+  var ARCH_FIX = [
+    notice("A1", {                                      // 제거 완료 · 게시판 03번 · 11-20
+      title: "승강기 점검 안내", status: "archived", archivedAt: "2026-11-20",
+      postedAt: "2026-11-06", deadline: "2026-11-20",
+      targets: [{ board: "lobby", buildings: "all", floors: ["1층"], slot: "03", order: 1 }]
+    }),
+    notice("A2", {                                      // 제거 완료 · E/V 05번 · 11-25
+      title: "단수 안내", status: "archived", archivedAt: "2026-11-25",
+      postedAt: "2026-11-18", deadline: "2026-11-25",
+      targets: [{ board: "elevator", buildings: [101], elevators: "all", slot: "05", order: 1 }]
+    }),
+    notice("L1", {                                      // 게시 중 → 보관함에 없다
+      title: "게시 중인 안내", status: "posted",
+      postedAt: "2026-11-27", deadline: "2026-12-05",
+      targets: [{ board: "lobby", buildings: "all", floors: ["1층"], slot: "01", order: 1 }]
+    })
+  ];
+  O.load(clone(ARCH_FIX), FAC);
+  A.reset();
+
+  /* 6-1. 처리 이력 탭에서 보관 목록이 빠졌는지 */
+  S.setHist({ tab: "log" });
+  var log = S.html();
+  ok("처리 이력 탭: 구역별 게시 현황은 남는다", log.indexOf("구역별 게시 현황") >= 0);
+  ok("처리 이력 탭: 날짜·번호 칩이 빠졌다",
+    log.indexOf('data-act="arch-date"') < 0 && log.indexOf('data-act="arch-slot"') < 0);
+  ok("처리 이력 탭: 제목 검색·제거 기록 카드도 빠졌다",
+    log.indexOf('id="archQ"') < 0 && log.indexOf("data-act=\"open-notice\"") < 0 && log.indexOf("<h3>제거 기록</h3>") < 0);
+  ok("처리 이력 탭: 「제거 이력 · 보관함 보기」 이동 버튼", log.indexOf('data-go="#/archive"') >= 0);
+  ok("처리 이력 탭: 버튼에 건수 표시(2건)",
+    log.indexOf("📦 제거 이력 · 보관함 보기 (2건)") >= 0, log.slice(-400));
+
+  /* 6-2. 분리된 보관함 화면의 기능은 그대로 */
+  var pg = A.html();
+  ok("보관함 화면 제목", pg.indexOf("📦 제거 이력 · 보관함") >= 0);
+  ok("보관함 화면: 전체 날짜 칩", pg.indexOf('data-act="arch-date"') >= 0 && pg.indexOf("전체 날짜") >= 0);
+  ok("보관함 화면: 전체 번호 칩", pg.indexOf('data-act="arch-slot"') >= 0 && pg.indexOf("전체 번호") >= 0);
+  ok("보관함 화면: 제목 검색 칸", pg.indexOf('id="archQ"') >= 0);
+  eq("보관된 2건만 카드로", (pg.match(/data-act="open-notice"/g) || []).length, 2);
+  ok("카드를 누르면 게시물 상세(open-notice)", pg.indexOf('data-act="open-notice" data-id="A1"') >= 0);
+  ok("게시 중 게시물은 보관함에 없다", pg.indexOf("게시 중인 안내") < 0);
+  ok("제거 날짜·게시 번호 안내 문구", pg.indexOf("제거 날짜·게시 번호로 찾을 수 있습니다") >= 0);
+
+  /* 6-3. 칩·검색 필터가 분리 뒤에도 동작 */
+  A.setFilter({ date: "2026-11-25", slot: "all", q: "" });
+  eq("날짜 칩 필터 → 1건", (A.body().match(/data-act="open-notice"/g) || []).length, 1);
+  A.setFilter({ date: "all", slot: "03", q: "" });
+  eq("번호 칩 필터 → 1건(03번)", (A.body().match(/data-act="open-notice"/g) || []).length, 1);
+  A.setFilter({ date: "all", slot: "all", q: "단수" });
+  eq("제목 검색 → 1건", (A.body().match(/data-act="open-notice"/g) || []).length, 1);
+  A.setFilter({ date: "all", slot: "all", q: "없는제목" });
+  ok("조건에 맞는 기록이 없으면 안내", A.body().indexOf("조건에 맞는 보관 기록이 없습니다") >= 0);
+  A.reset();
+  eq("필터를 풀면 다시 2건", (A.body().match(/data-act="open-notice"/g) || []).length, 2);
+
+  /* 6-4. 주소(#/archive)와 뒤로가기 */
+  eq("#/archive → 보관함 화면", B.hash("#/archive").name, "archive");
+  eq("#/stats/archive 도 보관함 화면", B.hash("#/stats/archive").name, "archive");
+  eq("#/history → 이력 및 통계", B.hash("#/history").name, "history");
+  eq("#/stats → 이력 및 통계", B.hash("#/stats").name, "history");
+
+  /* 6-5. 보관 기록이 없을 때 */
+  O.load(clone([ARCH_FIX[2]]), FAC);
+  ok("보관 기록이 없으면 빈 안내", A.html().indexOf("아직 제거 완료된 게시물이 없습니다") >= 0);
+  S.setHist({ tab: "log" });
+  ok("처리 이력 탭 버튼은 0건으로 표시", S.html().indexOf("📦 제거 이력 · 보관함 보기 (0건)") >= 0);
+  S.setHist({ tab: "cum" });
+}
+
 console.log("\n" + (fail ? "✗ 실패 " + fail + "건" : "✓ 전부 통과") + " (" + pass + "개 확인)\n");
 globalThis.__BOARD_TEST_FAIL = (globalThis.__BOARD_TEST_FAIL || 0) + fail;
 })();
