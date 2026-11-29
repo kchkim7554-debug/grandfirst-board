@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>폰 크기 미리보기 (390×844) · 게시판 관리</title>
+<!--
+  개발·검증용 미리보기 프레임 — 앱 화면을 390×844(휴대폰 크기) 안에 그려 본다.
+  · 배포되는 앱에는 영향이 없다(app.js·index.html 을 읽기만 한다).
+  · 쓰는 법:  scripts/phone-preview.html?p=history   (처리 이력 화면)
+              scripts/phone-preview.html?p=archive   (제거 이력 · 보관함 화면)
+              scripts/phone-preview.html             (홈)
+-->
+<style>
+  html,body{margin:0;padding:0;background:#8d99a6;}
+  #phone{position:absolute;top:0;left:0;width:390px;height:844px;border:0;
+    background:#e5f6f1;display:block;}
+</style>
+</head>
+<body>
+<iframe id="phone" title="게시판 관리 — 폰 크기 미리보기"></iframe>
+<script>
+  var page = new URLSearchParams(location.search).get("p") || "home";
+  var hash = page === "archive" ? "#/archive"
+    : page === "history" ? "#/history"
+      : page === "status" ? "#/status" : "";
+  document.getElementById("phone").src = "../index.html" + hash;
+</script>
+</body>
+</html>
