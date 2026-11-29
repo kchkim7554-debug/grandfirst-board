@@ -1104,12 +1104,12 @@ var App = (function () {
     h += zoneWorkerBtnHtml(id, kind, zone);
     return h;
   }
-  /* 체크된 칸 옆 [✏️ 변경] — 관리자에게만 */
+  /* 체크된 칸 옆 [✏️ 작업자 변경] — 관리자에게만 */
   function zoneWorkerBtnHtml(id, kind, zone) {
     if (!id || !zone || !isAdmin()) return "";
     var verb = kind === "attach" ? "게시" : "제거";
     return '<br><button class="zwedit" data-act="zw-open" data-id="' + esc(id) + '" data-kind="' + esc(kind) +
-      '" data-zone="' + esc(zone) + '" aria-label="' + esc(zoneName(zone) + " " + verb + " 작업자 변경") + '">✏️ 변경</button>';
+      '" data-zone="' + esc(zone) + '" aria-label="' + esc(zoneName(zone) + " " + verb + " 작업자 변경") + '">✏️ 작업자 변경</button>';
   }
   /* 작업자 변경 시트 내용 — 이미 체크된 구역의 실제 작업자만 고른다 */
   var pendingZoneWorker = null;
@@ -1214,7 +1214,7 @@ var App = (function () {
     });
     html += "</table>";
     if (isAdmin() && (attachedZones(n).length || Object.keys(n.detach || {}).length)) {
-      html += '<div class="f-hint" style="margin-top:7px">체크된 칸의 <b>✏️ 변경</b>으로 실제 작업자만 나중에 고칠 수 있습니다. ' +
+      html += '<div class="f-hint" style="margin-top:7px">체크된 칸의 <b>✏️ 작업자 변경</b>으로 실제 작업자만 나중에 고칠 수 있습니다. ' +
         "체크 시각·담당자·조는 그대로 남습니다.</div>";
     }
     html += "</div>";

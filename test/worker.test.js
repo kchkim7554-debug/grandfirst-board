@@ -284,14 +284,14 @@ console.log("\n[6] 이미 체크된 구역 — 실제 작업자만 사후 수정
   ok("같은 사람으로 고치면 changed=false", same && same.changed === false);
   O.load([clone(N)], clone(FAC));
 
-  /* 화면 — 상세 「구역별 기록」 의 ✏️ 변경 버튼 */
+  /* 화면 — 상세 「구역별 기록」 의 ✏️ 작업자 변경 버튼 */
   var btn = W.editBtn("W1", "attach", "backA");
-  ok("관리자에게는 체크된 칸에 ✏️ 변경 버튼", has(btn, 'data-act="zw-open"') && has(btn, "✏️ 변경") && has(btn, 'data-zone="backA"'));
+  ok("관리자에게는 체크된 칸에 ✏️ 작업자 변경 버튼", has(btn, 'data-act="zw-open"') && has(btn, "✏️ 작업자 변경") && has(btn, 'data-zone="backA"'));
   ok("버튼 이름표(스크린리더)에 구역·게시 작업자 변경", has(btn, 'aria-label="후문A 게시 작업자 변경"') || has(btn, "작업자 변경"));
   ok("id 없는 시험용 호출에는 버튼을 붙이지 않는다", W.editBtn("", "attach", "backA") === "");
   var det = API.detail("W1");
-  ok("상세 구역별 기록에 체크된 칸마다 ✏️ 변경", has(det, 'data-act="zw-open"') && has(det, 'data-zone="front"') && has(det, 'data-zone="backB"'));
-  ok("상세에 작업자 변경 안내", has(det, "✏️ 변경") && has(det, "체크 시각·담당자·조는 그대로"));
+  ok("상세 구역별 기록에 체크된 칸마다 ✏️ 작업자 변경", has(det, 'data-act="zw-open"') && has(det, 'data-zone="front"') && has(det, 'data-zone="backB"'));
+  ok("상세에 작업자 변경 안내", has(det, "✏️ 작업자 변경") && has(det, "체크 시각·담당자·조는 그대로"));
   ok("비관리자 상세에는 변경 버튼이 없다", (function () {
     setRole(null); var d = API.detail("W1"); setRole("admin");
     return !has(d, 'data-act="zw-open"') && has(d, "구역별 기록");
