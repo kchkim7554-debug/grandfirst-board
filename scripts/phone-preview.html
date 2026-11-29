@@ -8,9 +8,12 @@
 <!--
   개발·검증용 미리보기 프레임 — 앱 화면을 390×844(휴대폰 크기) 안에 그려 본다.
   · 배포되는 앱에는 영향이 없다(app.js·index.html 을 읽기만 한다).
-  · 쓰는 법:  scripts/phone-preview.html?p=history   (처리 이력 화면)
-              scripts/phone-preview.html?p=archive   (제거 이력 · 보관함 화면)
-              scripts/phone-preview.html             (홈)
+  · 쓰는 법:  scripts/phone-preview.html?p=history      (이력 및 통계 → 누적조회)
+              scripts/phone-preview.html?p=history&tab=log   (처리 이력 탭)
+              scripts/phone-preview.html?p=archive      (제거 이력 · 보관함)
+              scripts/phone-preview.html                (홈)
+  · &y=bottom 을 붙이면 화면 맨 아래까지 내려서 찍는다(스크린샷용).
+  · 휴대폰에는 없는 스크롤 막대는 감춰 실제 폰 화면과 같게 보이게 한다.
 -->
 <style>
   html,body{margin:0;padding:0;background:#8d99a6;}
@@ -21,11 +24,45 @@
 <body>
 <iframe id="phone" title="게시판 관리 — 폰 크기 미리보기"></iframe>
 <script>
-  var page = new URLSearchParams(location.search).get("p") || "home";
+  var qs = new URLSearchParams(location.search);
+  var page = qs.get("p") || "home";
   var hash = page === "archive" ? "#/archive"
     : page === "history" ? "#/history"
       : page === "status" ? "#/status" : "";
-  document.getElementById("phone").src = "../index.html" + hash;
+  var f = document.getElementById("phone");
+
+  function dress() {
+    try {
+      var d = f.contentDocument;
+      if (!d || !d.head) return;
+      if (d.getElementById("ppNoBar")) return;
+      var st = d.createElement("style");
+      st.id = "ppNoBar";
+      st.textContent = "::-webkit-scrollbar{width:0;height:0}" +
+        "html{scrollbar-width:none;-ms-overflow-style:none}";
+      d.head.appendChild(st);
+    } catch (e) {}
+  }
+  function toBottom() { try { f.contentWindow.scrollTo(0, 1e6); } catch (e) {} }
+
+  f.addEventListener("load", function () {
+    dress();
+    /* 처리 이력 탭·맨 아래까지 내리기 — 데이터가 늦게 와도 몇 초 동안 다시 맞춘다 */
+    if (qs.get("tab") === "log") {
+      try {
+        var b = f.contentDocument.querySelectorAll(".seg-tab");
+        if (b && b[2]) b[2].click();
+      } catch (e) {}
+    }
+    if (qs.get("y") === "bottom") {
+      var n = 0;
+      var iv = setInterval(function () {
+        dress(); toBottom();
+        if (++n > 25) clearInterval(iv);
+      }, 300);
+    }
+  });
+  f.src = "../index.html" + hash;
 </script>
 </body>
 </html>
