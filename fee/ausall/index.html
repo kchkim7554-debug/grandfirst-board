@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>아우살 - 아름답게 우아하게 살자</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Pretendard / Noto Sans KR Webfont -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'sans-serif'],
+            serif: ['"Noto Serif KR"', 'serif'],
+          },
+          colors: {
+            ivory: '#FAF8F5',
+            warmgray: '#F2EFE9',
+            sage: {
+              50: '#F2F7F4',
+              100: '#E1ECE6',
+              600: '#2E6F56',
+              700: '#235643',
+              800: '#1B4334',
+            },
+            gold: {
+              100: '#FBF4E4',
+              500: '#C59B38',
+              600: '#A67F24',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* 스크롤바 깔끔하게 처리 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    body {
+      background-color: #E7E3DC;
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center items-start sm:py-6 font-sans text-stone-800">
+
+  <!-- 모바일 앱 컨테이너 (데스크톱에서 중앙 정렬 앱 프레임) -->
+  <div class="w-full max-w-[440px] min-h-screen sm:min-h-[840px] sm:h-[860px] bg-ivory sm:rounded-[2.2rem] sm:shadow-2xl sm:border-[6px] sm:border-stone-800/90 flex flex-col relative overflow-hidden">
+
+    <!-- 상단 앱 헤더 & 모드 전환 바 -->
+    <header class="bg-sage-700 text-white px-4 pt-3.5 pb-3 shrink-0 shadow-md z-20">
+      <div class="flex items-center justify-between gap-2">
+        <!-- 로고 및 슬로건 -->
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-gold-500 to-gold-600 flex items-center justify-center shadow-inner border border-amber-200/40 shrink-0">
+            <span class="font-serif font-bold text-lg text-white tracking-tighter">아우살</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <h1 class="font-serif font-bold text-lg leading-tight tracking-tight">아우살</h1>
+              <span class="text-[11px] bg-sage-800/80 text-amber-200 px-2 py-0.5 rounded-full font-medium">30명</span>
+            </div>
+            <p class="text-xs text-sage-100/90 tracking-tight">아름답게 우아하게 살자</p>
+          </div>
+        </div>
+
+        <!-- 일반 회원 / 총무·회장 모드 전환 토글 -->
+        <button id="roleToggleBtn" onclick="toggleRole()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all shadow-sm bg-white/15 hover:bg-white/25 border border-white/25 active:scale-95">
+          <i data-lucide="user-check" class="w-3.5 h-3.5 text-amber-300"></i>
+          <span id="roleLabel">일반 회원</span>
+        </button>
+      </div>
+
+      <!-- 관리자 모드 활성화 시 안내 띠 -->
+      <div id="adminBanner" class="hidden mt-2.5 bg-amber-500/20 border border-amber-300/40 rounded-xl px-3 py-1.5 flex items-center justify-between text-xs text-amber-100">
+        <span class="flex items-center gap-1.5 font-medium">
+          <i data-lucide="shield-check" class="w-4 h-4 text-amber-300"></i>
+          총무·회장 운영진 모드 (회비 체크·공지 관리 활성)
+        </span>
+      </div>
+    </header>
+
+    <!-- 메인 스크롤 콘텐츠 영역 -->
+    <main id="mainContent" class="flex-1 overflow-y-auto no-scrollbar pb-24 px-4 pt-4 space-y-4">
+      <!-- JavaScript로 각 탭 뷰 동적 렌더링 -->
+    </main>
+
+    <!-- 하단 5개 내비게이션 탭 바 -->
+    <nav class="bg-white/95 backdrop-blur-md border-t border-stone-200 px-2 py-1.5 flex justify-around items-center shrink-0 z-20 sm:rounded-b-[1.8rem]">
+      <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex flex-col items-center justify-center py-1.5 px-2.5 rounded-2xl transition-colors text-sage-700 font-bold">
+        <i data-lucide="home" class="w-5 h-5 mb-0.5"></i>
+        <span class="text-[11px]">홈</span>
+      </button>
+      <button onclick="switchTab('about')" data-tab="about" class="nav-btn flex flex-col items-center justify-center py-1.5 px-2.5 rounded-2xl transition-colors text-stone-400">
+        <i data-lucide="users" class="w-5 h-5 mb-0.5"></i>
+        <span class="text-[11px]">소개</span>
+      </button>
+      <button onclick="switchTab('meeting')" data-tab="meeting" class="nav-btn flex flex-col items-center justify-center py-1.5 px-2.5 rounded-2xl transition-colors text-stone-400">
+        <i data-lucide="calendar-heart" class="w-5 h-5 mb-0.5"></i>
+        <span class="text-[11px]">모임</span>
+      </button>
+      <button onclick="switchTab('playground')" data-tab="playground" class="nav-btn flex flex-col items-center justify-center py-1.5 px-2.5 rounded-2xl transition-colors text-stone-400">
+        <i data-lucide="message-circle-heart" class="w-5 h-5 mb-0.5"></i>
+        <span class="text-[11px]">놀이터</span>
+      </button>
+      <button onclick="switchTab('accounting')" data-tab="accounting" class="nav-btn flex flex-col items-center justify-center py-1.5 px-2.5 rounded-2xl transition-colors text-stone-400">
+        <i data-lucide="wallet" class="w-5 h-5 mb-0.5"></i>
+        <span class="text-[11px]">회계</span>
+      </button>
+    </nav>
+
+    <!-- 토스트 알림 (alert 대체) -->
+    <div id="toastBox" class="pointer-events-none fixed sm:absolute bottom-20 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 opacity-0 translate-y-2">
+      <div id="toastMessage" class="bg-stone-800/95 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap">
+        알림 메시지
+      </div>
+    </div>
+
+    <!-- 범용 모달 (상세보기, 글쓰기, 영수증, 사진첩) -->
+    <div id="appModal" class="hidden fixed sm:absolute inset-0 bg-stone-900/50 backdrop-blur-[2px] z-40 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[85%] flex flex-col animate-fade-in">
+        <div class="px-5 py-4 border-b border-stone-100 flex items-center justify-between bg-ivory">
+          <h3 id="modalTitle" class="font-bold text-base text-stone-800">상세 내용</h3>
+          <button onclick="closeModal()" class="p-1.5 rounded-full hover:bg-stone-200/70 text-stone-500">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div id="modalBody" class="p-5 overflow-y-auto space-y-4 text-sm text-stone-700">
+          <!-- 동적 모달 내용 -->
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. 초기 상태 및 목업 데이터 (30명 친목 동호회 '아우살')
+       ========================================================================== */
+    const state = {
+      currentTab: 'home',
+      isAdmin: false, // false: 일반 회원 모드, true: 총무·회장 관리자 모드
+      aboutSubTab: 'greeting', // greeting | org | rules | members
+      memberSearch: '',
+      memberFilter: 'all', // all | paid | unpaid
+      meetingSubTab: 'vote', // vote | suggest | past | newbie
+      playgroundCategory: '전체',
+      accountingSubTab: 'summary', // summary | dues | extra | expense
+
+      // 현재 접속 사용자 (일반 회원 기준)
+      currentUser: { id: 3, name: '박지영', role: '회원' },
+
+      // 30명 회원 명부 데이터 (회비 납부 상태 포함)
+      members: [
+        { id: 1, name: '김태호', role: '회장', phone: '010-2341-8810', area: '파주 운정', joinDate: '2022.03', birthday: '12/05', paid: true, vote: 'attend', companion: '부부동반(+1)' },
+        { id: 2, name: '이수진', role: '총무', phone: '010-5512-3904', area: '일산 동구', joinDate: '2022.03', birthday: '04/18', paid: true, vote: 'attend', companion: '' },
+        { id: 3, name: '박지영', role: '회원', phone: '010-8734-1120', area: '파주 금촌', joinDate: '2022.05', birthday: '12/14', paid: true, vote: 'attend', companion: '차량 카풀 가능' },
+        { id: 4, name: '정현우', role: '고문', phone: '010-3329-7741', area: '고양 덕양', joinDate: '2022.03', birthday: '08/22', paid: true, vote: 'attend', companion: '' },
+        { id: 5, name: '최미경', role: '운영위원', phone: '010-9102-4458', area: '파주 교하', joinDate: '2022.06', birthday: '01/30', paid: true, vote: 'attend', companion: '' },
+        { id: 6, name: '강동훈', role: '회원', phone: '010-4481-9923', area: '일산 서구', joinDate: '2022.08', birthday: '05/11', paid: false, vote: 'undecided', companion: '일정 조율중' },
+        { id: 7, name: '윤서연', role: '회원', phone: '010-6620-3189', area: '파주 운정', joinDate: '2022.09', birthday: '12/24', paid: true, vote: 'attend', companion: '' },
+        { id: 8, name: '장성민', role: '운영위원', phone: '010-7812-6054', area: '김포 장기', joinDate: '2022.10', birthday: '03/09', paid: true, vote: 'attend', companion: '' },
+        { id: 9, name: '한은주', role: '회원', phone: '010-2190-8472', area: '파주 야당', joinDate: '2023.01', birthday: '07/15', paid: true, vote: 'absent', companion: '가족 행사' },
+        { id: 10, name: '오세훈', role: '회원', phone: '010-5093-1287', area: '일산 백석', joinDate: '2023.02', birthday: '09/03', paid: false, vote: 'undecided', companion: '' },
+        { id: 11, name: '신혜원', role: '회원', phone: '010-8341-5560', area: '파주 운정', joinDate: '2023.03', birthday: '11/19', paid: true, vote: 'attend', companion: '' },
+        { id: 12, name: '송민재', role: '회원', phone: '010-3910-7264', area: '서울 은평', joinDate: '2023.04', birthday: '02/28', paid: true, vote: 'attend', companion: '' },
+        { id: 13, name: '권순희', role: '회원', phone: '010-6428-9031', area: '파주 문산', joinDate: '2023.05', birthday: '06/12', paid: true, vote: 'attend', companion: '' },
+        { id: 14, name: '황진수', role: '회원', phone: '010-7154-2890', area: '일산 정발산', joinDate: '2023.06', birthday: '10/07', paid: true, vote: 'absent', companion: '지방 출장' },
+        { id: 15, name: '조은비', role: '회원', phone: '010-9521-4738', area: '파주 운정', joinDate: '2023.07', birthday: '04/02', paid: true, vote: 'attend', companion: '' },
+        { id: 16, name: '임재현', role: '회원', phone: '010-2847-6193', area: '고양 식사', joinDate: '2023.08', birthday: '08/14', paid: false, vote: 'undecided', companion: '' },
+        { id: 17, name: '서지혜', role: '회원', phone: '010-4192-8375', area: '파주 금촌', joinDate: '2023.09', birthday: '01/11', paid: true, vote: 'attend', companion: '' },
+        { id: 18, name: '안병철', role: '회원', phone: '010-5738-2914', area: '김포 걸포', joinDate: '2023.10', birthday: '05/25', paid: true, vote: 'attend', companion: '' },
+        { id: 19, name: '문정아', role: '회원', phone: '010-8064-1529', area: '파주 운정', joinDate: '2023.11', birthday: '09/17', paid: true, vote: 'attend', companion: '' },
+        { id: 20, name: '배성호', role: '회원', phone: '010-3471-9682', area: '일산 주엽', joinDate: '2024.01', birthday: '03/21', paid: true, vote: 'absent', companion: '' },
+        { id: 21, name: '류미선', role: '회원', phone: '010-6915-3840', area: '파주 와동', joinDate: '2024.02', birthday: '07/29', paid: true, vote: 'attend', companion: '' },
+        { id: 22, name: '홍기태', role: '회원', phone: '010-7283-5419', area: '서울 마포', joinDate: '2024.03', birthday: '11/04', paid: true, vote: 'attend', companion: '' },
+        { id: 23, name: '전소영', role: '회원', phone: '010-9340-7126', area: '파주 운정', joinDate: '2024.04', birthday: '02/13', paid: true, vote: 'attend', companion: '' },
+        { id: 24, name: '고영민', role: '회원', phone: '010-2569-8403', area: '일산 탄현', joinDate: '2024.05', birthday: '06/30', paid: false, vote: 'undecided', companion: '' },
+        { id: 25, name: '남궁민지', role: '회원', phone: '010-4812-3795', area: '파주 교하', joinDate: '2024.06', birthday: '10/22', paid: true, vote: 'attend', companion: '' },
+        { id: 26, name: '노태우', role: '회원', phone: '010-5194-6827', area: '고양 화정', joinDate: '2024.08', birthday: '04/09', paid: true, vote: 'attend', companion: '' },
+        { id: 27, name: '하수빈', role: '회원', phone: '010-8627-1940', area: '파주 운정', joinDate: '2024.09', birthday: '08/05', paid: true, vote: 'attend', companion: '' },
+        { id: 28, name: '곽도원', role: '회원', phone: '010-3750-4281', area: '일산 대화', joinDate: '2024.10', birthday: '12/29', paid: true, vote: 'absent', companion: '' },
+        { id: 29, name: '성유리', role: '신입회원', phone: '010-6049-8312', area: '파주 야당', joinDate: '2026.11', birthday: '03/15', paid: true, vote: 'attend', companion: '첫 참석 설레요!' },
+        { id: 30, name: '차태현', role: '신입회원', phone: '010-7918-2564', area: '파주 운정', joinDate: '2026.11', birthday: '07/08', paid: true, vote: 'attend', companion: '' },
+      ],
+
+      // 진행 중인 모임 정보
+      currentMeeting: {
+        title: '2026 아우살 송년 정기모임',
+        date: '2026년 12월 19일 (토) 오후 6:00',
+        location: '파주 헤이리 예술마을 내 <더테라스 한정식>',
+        fee: '정기모임 지원금 외 별도 20,000원 (동반 1인 40,000원)',
+        desc: '올 한 해 아름답고 우아하게 함께해 주신 30명의 회원님들과 따뜻한 송년 만찬 및 작은 선물 교환식을 진행합니다.'
+      },
+
+      // 희망 모임·번개 제안 목록
+      suggestions: [
+        { id: 1, title: '평일 오전 마장호수 출렁다리 가벼운 산책 번개', author: '최미경', date: '12/01', likes: 9, liked: false, content: '다음 주 수요일 오전 10시 30분에 마장호수 주차장에서 만나 1시간 정도 걷고 따뜻한 커피 한잔하실 분 댓글 남겨주세요!' },
+        { id: 2, title: '신년 1월 국립극장 클래식/국악 공연 단체 관람 어떨까요?', author: '윤서연', date: '11/28', likes: 14, liked: true, content: '새해를 우아하게 여는 의미로 단체 예매 할인 알아보고 있습니다. 관심 있으신 분들 좋아요 눌러주세요.' },
+        { id: 3, title: '겨울철 파주 장단콩 두부전골 맛집 탐방 제안', author: '장성민', date: '11/25', likes: 11, liked: false, content: '통일동산 근처에 손두부 전골 기가 막히게 하는 곳을 찾았습니다. 주말 점심 번개로 추천합니다.' }
+      ],
+
+      // 과거 모임 이력 및 사진첩
+      pastMeetings: [
+        {
+          id: 101,
+          title: '11월 가을 단풍 산행 및 감악산 둘레길 나들이',
+          date: '2026.11.14 (토)',
+          attendees: 24,
+          location: '파주 감악산 출렁다리 & 산채비빔밥',
+          summary: '맑은 가을 하늘 아래 24명의 회원님들이 함께 둘레길을 걸으며 힐링했습니다. 회장님께서 귤 한 박스를 찬조해 주셨습니다.',
+          photos: [
+            { url: 'https://placehold.co/600x400/2E6F56/FAF8F5?text=감악산+단체+기념사진', caption: '출렁다리 앞에서 24명 전원 단체샷' },
+            { url: 'https://placehold.co/600x400/C59B38/FFFFFF?text=가을+단풍길+산책', caption: '단풍이 절정이었던 둘레길 코스' },
+            { url: 'https://placehold.co/600x400/5C6B5E/FAF8F5?text=하산+후+산채비빔밥', caption: '꿀맛 같았던 하산 후 점심 식사' }
+          ]
+        },
+        {
+          id: 102,
+          title: '10월 가을 음악회 & 와인 소모임',
+          date: '2026.10.17 (토)',
+          attendees: 21,
+          location: '운정 호수공원 야외음악당 & 라운지',
+          summary: '선선한 가을 저녁 야외 음악회 감상 후 근처 라운지에서 와인과 다과를 나누며 깊은 대화를 나눈 우아한 밤이었습니다.',
+          photos: [
+            { url: 'https://placehold.co/600x400/3D405B/F4F1DE?text=가을밤+야외음악회', caption: '운정 호수공원 가을 음악회 관람' },
+            { url: 'https://placehold.co/600x400/81B29A/FFFFFF?text=와인+건배+모습', caption: '아름답게 우아하게 건배!' }
+          ]
+        },
+        {
+          id: 103,
+          title: '9월 추석맞이 빚은 송편 나눔 & 친목 정모',
+          date: '2026.09.19 (토)',
+          attendees: 26,
+          location: '일산 한옥 카페 고풍',
+          summary: '명절을 앞두고 서로 안부를 묻고 덕담을 나누었습니다. 신입회원 환영식도 함께 진행되었습니다.',
+          photos: [
+            { url: 'https://placehold.co/600x400/D4A373/FFFFFF?text=한옥카페+정기모임', caption: '고즈넉한 한옥 카페에서 열린 9월 정모' }
+          ]
+        }
+      ],
+
+      // 신입회원 인사방
+      newbieGreetings: [
+        { id: 1, name: '성유리', date: '2026.11.20', area: '파주 야당', intro: '안녕하세요! 11월에 가입한 성유리입니다. "아름답게 우아하게 살자"는 슬로건이 너무 마음에 들어 가입하게 되었습니다. 12월 송년모임에서 꼭 인사드리겠습니다!', welcomes: ['김태호 회장: 환영합니다 성유리님! 12월에 뵙겠습니다.', '이수진 총무: 아우살 식구가 되신 걸 진심으로 축하드려요~'] },
+        { id: 2, name: '차태현', date: '2026.11.24', area: '파주 운정', intro: '반갑습니다 운정에 사는 차태현입니다. 좋은 분들과 맛집도 다니고 산책도 하며 즐겁게 지내고 싶습니다. 잘 부탁드립니다!', welcomes: ['박지영: 환영합니다! 다음 산책 번개때 뵈어요.'] }
+      ],
+
+      // 회원 놀이터 게시글
+      posts: [
+        {
+          id: 1,
+          category: '공지사항',
+          pinned: true,
+          title: '[필독] 2026년 12월 정기 송년모임 안내 및 회비 정산 공지',
+          author: '이수진 총무',
+          date: '2026.12.01',
+          views: 29,
+          content: '안녕하세요 회원님들! 어느덧 2026년 마지막 달인 12월입니다.\n12월 19일(토) 오후 6시 헤이리 <더테라스 한정식>에서 송년 정기모임을 개최합니다.\n모임 탭에서 참석 여부를 12월 10일까지 꼭 투표해 주시고, 12월 월회비(3만원)도 확인 부탁드립니다.',
+          comments: [
+            { author: '김태호 회장', text: '총무님 준비하느라 고생 많으십니다. 회원님들 많이 참석해 주세요!' },
+            { author: '박지영', text: '투표 완료했습니다! 19일 기대됩니다.' }
+          ]
+        },
+        {
+          id: 2,
+          category: '맛집·여행',
+          pinned: false,
+          title: '파주 금촌 로터리 근처 들깨칼국수 숨은 맛집 공유해요',
+          author: '권순희',
+          date: '2026.11.30',
+          views: 21,
+          content: '어제 지인과 다녀왔는데 국물이 정말 진하고 겉절이가 예술이네요. 주차장도 넓어서 모임 후 식사 장소로도 손색없을 듯합니다. 상호는 <시골집 손칼국수>입니다.',
+          comments: [
+            { author: '강동훈', text: '오 거기 저도 가봤는데 진짜 맛있죠! 겉절이 최고입니다.' }
+          ]
+        },
+        {
+          id: 3,
+          category: '왁자지껄/일상',
+          pinned: false,
+          title: '오늘 아침 기온이 많이 내려갔네요, 감기 조심하세요~',
+          author: '정현우 고문',
+          date: '2026.12.01',
+          views: 18,
+          content: '12월 첫날 아침 공기가 제법 차갑습니다. 아우살 회원님들 모두 따뜻한 차 한잔하시면서 활기찬 하루 시작하시길 바랍니다.',
+          comments: [
+            { author: '윤서연', text: '고문님도 옷 따뜻하게 챙겨 입으세요!' },
+            { author: '최미경', text: '좋은 아침입니다~ 오늘도 우아한 하루 되세요!' }
+          ]
+        },
+        {
+          id: 4,
+          category: '상품정보',
+          pinned: false,
+          title: '겨울철 목 건조할 때 좋은 도라지배즙 공동구매 정보',
+          author: '신혜원',
+          date: '2026.11.27',
+          views: 15,
+          content: '지인 농장에서 직접 달인 무설탕 도라지배즙인데 1박스(50포) 28,000원에 무료배송 해준다고 합니다. 필요하신 분은 개별 연락 주시면 링크 드릴게요.',
+          comments: []
+        },
+        {
+          id: 5,
+          category: '주제별 토론',
+          pinned: false,
+          title: '2027년 상반기 아우살 1박 2일 봄 야유회 어디가 좋을까요?',
+          author: '장성민',
+          date: '2026.11.26',
+          views: 25,
+          content: '내년 4월쯤 1박 2일 봄나들이를 추진해 보면 어떨까 합니다.\n1안: 강원도 양양/속초 바다 코스\n2안: 충남 태안 안면도 수목원 코스\n회원님들의 선호 지역을 댓글로 자유롭게 의견 주세요!',
+          comments: [
+            { author: '조은비', text: '저는 1안 강원도 바다 보면서 회 한접시 추천합니다!' },
+            { author: '안병철', text: '이동 거리를 생각하면 2안 태안 쪽도 여유롭고 좋을 것 같아요.' }
+          ]
+        }
+      ],
+
+      // 회계 데이터 (이월 잔액 + 회비 + 회비외 수입 - 지출)
+      accounting: {
+        baseCarryOver: 2150000, // 전월 이월금
+        monthlyFeeAmount: 30000, // 월 회비 3만원
+        extraIncomes: [
+          { id: 1, date: '2026.11.14', title: '김태호 회장님 11월 산행 찬조금', amount: 200000, note: '하산 식사 음료 및 다과 지원' },
+          { id: 2, date: '2026.11.20', title: '신입회원 2명(성유리, 차태현) 가입비', amount: 100000, note: '1인당 50,000원' },
+          { id: 3, date: '2026.11.28', title: '정현우 고문님 송년모임 찬조금', amount: 150000, note: '송년회 경품 지원' }
+        ],
+        expenses: [
+          { id: 1, date: '2026.11.14', title: '11월 정기 산행 식대 지원 (감악산 산채식당)', amount: 480000, category: '모임식대', receiptNo: 'NO-20261114-01', store: '감악산 토속산채식당', card: '아우살 모임통장 체크카드 (8841)' },
+          { id: 2, date: '2026.11.14', title: '산행 간식 및 생수 구입', amount: 65000, category: '다과/물품', receiptNo: 'NO-20261114-02', store: '파주 적성 하나로마트', card: '아우살 모임통장 체크카드 (8841)' },
+          { id: 3, date: '2026.11.22', title: '윤서연 회원 부친상 경조사 화환 및 부조금', amount: 150000, category: '경조사비', receiptNo: 'NO-20261122-01', store: '플라워뱅크 / 계좌이체', card: '모임통장 계좌이체' },
+          { id: 4, date: '2026.11.29', title: '12월 송년모임 식당 예약금 선결제', amount: 200000, category: '모임예약', receiptNo: 'NO-20261129-01', store: '더테라스 한정식 헤이리점', card: '아우살 모임통장 체크카드 (8841)' }
+        ]
+      }
+    };
+
+    /* ==========================================================================
+       2. 유틸리티 및 공통 UI 제어 함수
+       ========================================================================== */
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      const text = document.getElementById('toastMessage');
+      text.textContent = msg;
+      box.classList.remove('opacity-0', 'translate-y-2');
+      box.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => {
+        box.classList.remove('opacity-100', 'translate-y-0');
+        box.classList.add('opacity-0', 'translate-y-2');
+      }, 2400);
+    }
+
+    function openModal(title, htmlContent) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = htmlContent;
+      document.getElementById('appModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      document.getElementById('appModal').classList.add('hidden');
+    }
+
+    function formatWon(num) {
+      return num.toLocaleString('ko-KR') + '원';
+    }
+
+    // 일반 회원 / 총무·회장 모드 전환
+    function toggleRole() {
+      state.isAdmin = !state.isAdmin;
+      const btn = document.getElementById('roleToggleBtn');
+      const label = document.getElementById('roleLabel');
+      const banner = document.getElementById('adminBanner');
+
+      if (state.isAdmin) {
+        label.textContent = '총무·회장 모드';
+        btn.classList.remove('bg-white/15', 'border-white/25');
+        btn.classList.add('bg-gold-500', 'text-white', 'border-amber-200');
+        banner.classList.remove('hidden');
+        showToast('총무·회장 관리자 모드로 전환되었습니다.');
+      } else {
+        label.textContent = '일반 회원';
+        btn.classList.add('bg-white/15', 'border-white/25');
+        btn.classList.remove('bg-gold-500', 'text-white', 'border-amber-200');
+        banner.classList.add('hidden');
+        showToast('일반 회원 모드로 전환되었습니다.');
+      }
+      render();
+    }
+
+    // 하단 5개 탭 전환
+    function switchTab(tabName) {
+      state.currentTab = tabName;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.remove('text-stone-400');
+          btn.classList.add('text-sage-700', 'font-bold', 'bg-sage-50');
+        } else {
+          btn.classList.add('text-stone-400');
+          btn.classList.remove('text-sage-700', 'font-bold', 'bg-sage-50');
+        }
+      });
+      document.getElementById('mainContent').scrollTop = 0;
+      render();
+    }
+
+    /* ==========================================================================
+       3. 탭 1: 홈 화면 렌더링
+       ========================================================================== */
+    function renderHome() {
+      const attendCount = state.members.filter(m => m.vote === 'attend').length;
+      const absentCount = state.members.filter(m => m.vote === 'absent').length;
+      const undecidedCount = state.members.filter(m => m.vote === 'undecided').length;
+      const myMember = state.members.find(m => m.id === state.currentUser.id);
+      const decBirthdays = state.members.filter(m => m.birthday.startsWith('12/'));
+
+      return `
+        <!-- 환영 배너 카드 -->
+        <div class="bg-gradient-to-br from-sage-700 via-sage-600 to-sage-800 rounded-3xl p-5 text-white shadow-md relative overflow-hidden">
+          <div class="relative z-10">
+            <span class="inline-block text-[11px] font-semibold bg-white/15 px-2.5 py-0.5 rounded-full text-amber-200 mb-2">
+              창립 2022년 · 정회원 30명
+            </span>
+            <h2 class="font-serif text-xl font-bold leading-snug">
+              아름답게 우아하게 살자,<br/>아우살에 오신 것을 환영합니다
+            </h2>
+            <p class="text-xs text-sage-100 mt-1.5">회장 김태호 · 총무 이수진 | 접속자: <strong class="text-amber-200">${state.isAdmin ? '이수진 총무(관리자)' : state.currentUser.name + ' 회원'}</strong></p>
+          </div>
+          <div class="absolute -right-6 -bottom-6 w-28 h-28 rounded-full bg-gold-500/20 blur-md"></div>
+        </div>
+
+        <!-- 필독 공지 배너 -->
+        <div onclick="openPostDetail(1)" class="cursor-pointer bg-gold-100 border border-amber-300/70 rounded-2xl p-4 flex items-start gap-3 shadow-sm hover:bg-amber-100/70 transition">
+          <span class="bg-gold-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-lg shrink-0 mt-0.5">필독</span>
+          <div class="flex-1 min-w-0">
+            <p class="font-bold text-stone-800 text-sm truncate">12월 정기 송년 모임 안내 및 회비 정산</p>
+            <p class="text-xs text-stone-600 mt-0.5">12/19(토) 18:00 · 파주 헤이리 더테라스 한정식</p>
+          </div>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-amber-700 shrink-0 mt-1"></i>
+        </div>
+
+        <!-- 진행 중인 모임 참석 투표 위젯 -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-stone-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-sage-700 bg-sage-50 px-2.5 py-1 rounded-full flex items-center gap-1">
+              <i data-lucide="vote" class="w-3.5 h-3.5"></i> 진행 중인 모임 투표
+            </span>
+            <span class="text-[11px] text-rose-600 font-semibold">마감 D-9</span>
+          </div>
+          <div>
+            <h3 class="font-bold text-base text-stone-800">${state.currentMeeting.title}</h3>
+            <p class="text-xs text-stone-500 mt-0.5">${state.currentMeeting.date}</p>
+          </div>
+
+          <!-- 원클릭 투표 버튼 (실시간 반영) -->
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <button onclick="castVote('attend')" class="py-2.5 rounded-2xl text-xs font-bold border transition flex flex-col items-center gap-0.5 ${myMember.vote === 'attend' ? 'bg-sage-600 text-white border-sage-600 shadow-sm' : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-sage-50'}">
+              <span>참석</span>
+              <span class="text-sm font-extrabold">${attendCount}명</span>
+            </button>
+            <button onclick="castVote('absent')" class="py-2.5 rounded-2xl text-xs font-bold border transition flex flex-col items-center gap-0.5 ${myMember.vote === 'absent' ? 'bg-rose-600 text-white border-rose-600 shadow-sm' : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-rose-50'}">
+              <span>불참</span>
+              <span class="text-sm font-extrabold">${absentCount}명</span>
+            </button>
+            <button onclick="castVote('undecided')" class="py-2.5 rounded-2xl text-xs font-bold border transition flex flex-col items-center gap-0.5 ${myMember.vote === 'undecided' ? 'bg-amber-500 text-white border-amber-500 shadow-sm' : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-amber-50'}">
+              <span>미정</span>
+              <span class="text-sm font-extrabold">${undecidedCount}명</span>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between pt-1 border-t border-stone-100 text-xs">
+            <span class="text-stone-500">내 투표: <strong class="text-sage-700">${myMember.vote === 'attend' ? '참석' : myMember.vote === 'absent' ? '불참' : '미정'}</strong></span>
+            <button onclick="switchTab('meeting')" class="text-sage-700 font-semibold flex items-center gap-0.5 hover:underline">
+              명단·메모 상세 <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- 이달의 생일 & 경조사 알림 -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-stone-200/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm text-stone-800 flex items-center gap-1.5">
+              <i data-lucide="cake" class="w-4 h-4 text-gold-600"></i> 12월 생일 & 경조사 알림
+            </h3>
+            <span class="text-[11px] text-stone-400">총 ${decBirthdays.length}건</span>
+          </div>
+          <div class="space-y-2">
+            ${decBirthdays.map(m => `
+              <div class="flex items-center justify-between bg-warmgray/70 px-3 py-2 rounded-2xl text-xs">
+                <div class="flex items-center gap-2">
+                  <span class="bg-white text-gold-600 font-bold px-2 py-0.5 rounded-lg border border-amber-200">${m.birthday}</span>
+                  <span class="font-semibold text-stone-800">${m.name} ${m.role !== '회원' ? m.role : '회원'}님</span>
+                </div>
+                <button onclick="showToast('${m.name}님께 생일 축하 메시지를 보냈습니다! 🎉')" class="text-sage-700 font-semibold bg-white px-2.5 py-1 rounded-xl border border-stone-200 active:scale-95">
+                  축하하기 🎉
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- 최근 모임 사진첩 미리보기 -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-stone-200/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm text-stone-800 flex items-center gap-1.5">
+              <i data-lucide="image" class="w-4 h-4 text-sage-600"></i> 최근 모임 사진첩
+            </h3>
+            <button onclick="state.meetingSubTab='past'; switchTab('meeting');" class="text-xs text-stone-500 hover:text-sage-700">더보기 &gt;</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            ${state.pastMeetings[0].photos.map((p, idx) => `
+              <div onclick="openPastMeetingModal(101)" class="cursor-pointer aspect-square rounded-2xl overflow-hidden bg-stone-100 relative group">
+                <img src="${p.url}" alt="${p.caption}" class="w-full h-full object-cover group-hover:scale-105 transition" />
+              </div>
+            `).join('')}
+          </div>
+          <p class="text-xs text-stone-500 truncate">📸 11월 가을 단풍 산행 및 감악산 둘레길 나들이 (참석 24명)</p>
+        </div>
+
+        <!-- 놀이터 최신글 요약 -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-stone-200/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm text-stone-800 flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-4 h-4 text-sage-600"></i> 아우살 놀이터 최신글
+            </h3>
+            <button onclick="switchTab('playground')" class="text-xs text-stone-500 hover:text-sage-700">전체보기 &gt;</button>
+          </div>
+          <div class="divide-y divide-stone-100">
+            ${state.posts.slice(0, 3).map(post => `
+              <div onclick="openPostDetail(${post.id})" class="py-2.5 first:pt-1 last:pb-1 cursor-pointer flex items-center justify-between gap-2 hover:bg-stone-50 rounded-xl px-1 transition">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md ${post.category === '공지사항' ? 'bg-amber-100 text-amber-800' : 'bg-sage-50 text-sage-700'}">${post.category}</span>
+                    <p class="text-xs font-medium text-stone-800 truncate">${post.title}</p>
+                  </div>
+                </div>
+                <span class="text-[11px] text-stone-400 shrink-0">댓글 ${post.comments.length}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       4. 탭 2: 아우살 소개 (회장 인사말, 조직도, 회칙·규칙, 회원명부 30명)
+       ========================================================================== */
+    function renderAbout() {
+      const subTabs = [
+        { id: 'greeting', label: '회장 인사말' },
+        { id: 'org', label: '조직도' },
+        { id: 'rules', label: '회칙·규칙' },
+        { id: 'members', label: '회원명부(30)' }
+      ];
+
+      let contentHtml = '';
+
+      if (state.aboutSubTab === 'greeting') {
+        contentHtml = `
+          <div class="bg-white rounded-3xl p-5 shadow-sm border border-stone-200/80 space-y-4">
+            <div class="flex items-center gap-3 pb-3 border-b border-stone-100">
+              <div class="w-12 h-12 rounded-2xl bg-sage-100 text-sage-700 flex items-center justify-center font-serif font-bold text-lg">
+                회장
+              </div>
+              <div>
+                <span class="text-xs text-gold-600 font-semibold">아름답게 우아하게 살자</span>
+                <h3 class="font-serif font-bold text-base text-stone-800">회장 김태호 인사말</h3>
+              </div>
+            </div>
+            <div class="space-y-3 text-sm leading-relaxed text-stone-700">
+              <p>사랑하고 존경하는 <strong>‘아우살’</strong> 30명의 회원 여러분, 반갑습니다.</p>
+              <p>바쁜 일상 속에서도 서로의 안부를 묻고, 맛있는 음식을 나누며, 계절의 변화를 함께 걸을 수 있는 좋은 인연이 있다는 것은 인생의 큰 축복입니다.</p>
+              <p>우리 아우살은 <strong>“아름답게 우아하게 살자”</strong>는 슬로건 아래, 격식보다는 따뜻함을, 경쟁보다는 배려를 우선하는 품격 있는 친목 공동체를 지향합니다.</p>
+              <p>앞으로도 회원 한 분 한 분이 주인공이 되어 웃음꽃 피우는 모임이 되도록 총무님 및 운영진과 함께 정성을 다하겠습니다. 감사합니다.</p>
+            </div>
+            <div class="bg-warmgray rounded-2xl p-3.5 text-center">
+              <p class="font-serif font-bold text-sage-800 text-sm">“아름답게 우아하게 살자 - 아우살 일동”</p>
+            </div>
+          </div>
+        `;
+      } else if (state.aboutSubTab === 'org') {
+        contentHtml = `
+          <div class="bg-white rounded-3xl p-5 shadow-sm border border-stone-200/80 space-y-4">
+            <h3 class="font-bold text-base text-stone-800 text-center">2026 아우살 운영 조직도</h3>
+            <!-- 회장 -->
+            <div class="flex flex-col items-center space-y-3">
+              <div class="w-48 bg-sage-700 text-white rounded-2xl p-3 text-center shadow-sm">
+                <span class="text-[11px] text-amber-200 block">동호회 대표</span>
+                <strong class="text-base">회장 김태호</strong>
+              </div>
+              <div class="h-4 w-0.5 bg-stone-300"></div>
+              <!-- 고문 & 총무 -->
+              <div class="grid grid-cols-2 gap-3 w-full">
+                <div class="bg-warmgray border border-stone-200 rounded-2xl p-3 text-center">
+                  <span class="text-[11px] text-stone-500 block">자문 및 중재</span>
+                  <strong class="text-sm text-stone-800">고문 정현우</strong>
+                </div>
+                <div class="bg-gold-100 border border-amber-300 rounded-2xl p-3 text-center">
+                  <span class="text-[11px] text-amber-800 block">살림·회계·공지</span>
+                  <strong class="text-sm text-stone-900">총무 이수진</strong>
+                </div>
+              </div>
+              <div class="h-4 w-0.5 bg-stone-300"></div>
+              <!-- 운영위원 -->
+              <div class="w-full bg-sage-50 border border-sage-200 rounded-2xl p-3.5 text-center space-y-1">
+                <span class="text-xs font-semibold text-sage-700 block">모임 기획 · 사진 · 신입 안내</span>
+                <p class="text-sm font-bold text-stone-800">운영위원 최미경 · 운영위원 장성민</p>
+              </div>
+              <!-- 정회원 -->
+              <div class="w-full bg-stone-50 border border-stone-200 rounded-2xl p-3.5 text-center">
+                <span class="text-xs text-stone-500 block">아우살의 주인</span>
+                <p class="text-sm font-bold text-stone-800 mt-0.5">정회원 25명 (총 인원 30명)</p>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.aboutSubTab === 'rules') {
+        contentHtml = `
+          <div class="bg-white rounded-3xl p-5 shadow-sm border border-stone-200/80 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-base text-stone-800">아우살 회칙 및 운영 규칙</h3>
+              <span class="text-[11px] bg-stone-100 text-stone-600 px-2.5 py-1 rounded-full">2026년 개정</span>
+            </div>
+            <div class="space-y-3 text-xs leading-relaxed text-stone-700">
+              <div class="bg-warmgray/70 p-3.5 rounded-2xl space-y-1">
+                <h4 class="font-bold text-sm text-sage-800">제1조 (명칭 및 목적)</h4>
+                <p>본 모임은 ‘아우살(아름답게 우아하게 살자)’이라 칭하며, 회원 상호 간의 친목 도모와 품격 있는 여가 문화 공유를 목적으로 한다.</p>
+              </div>
+              <div class="bg-warmgray/70 p-3.5 rounded-2xl space-y-1">
+                <h4 class="font-bold text-sm text-sage-800">제2조 (정원 및 가입)</h4>
+                <p>원활한 소통과 유대감을 위해 정원은 <strong>30명</strong>을 원칙으로 하며, 기존 회원의 추천과 운영진 승인을 거쳐 가입한다. 신입회원은 가입비 5만원을 납부한다.</p>
+              </div>
+              <div class="bg-warmgray/70 p-3.5 rounded-2xl space-y-1">
+                <h4 class="font-bold text-sm text-sage-800">제3조 (회비 및 투명한 회계)</h4>
+                <p>월 회비는 <strong>30,000원</strong>으로 매월 말일까지 모임 통장으로 납부한다. 총무는 매월 결산 내역과 영수증을 웹 앱 회계장부에 투명하게 공개한다.</p>
+              </div>
+              <div class="bg-warmgray/70 p-3.5 rounded-2xl space-y-1">
+                <h4 class="font-bold text-sm text-sage-800">제4조 (경조사 및 에티켓)</h4>
+                <p>회원 본인 및 직계존비속의 경조사 발생 시 회칙에 따라 화환 또는 부조금(15만원)을 지원한다. 정치·종교 논쟁 및 금전 거래는 엄격히 금지한다.</p>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.aboutSubTab === 'members') {
+        const filteredMembers = state.members.filter(m => {
+          const matchKeyword = m.name.includes(state.memberSearch) || m.area.includes(state.memberSearch) || m.role.includes(state.memberSearch);
+          return matchKeyword;
+        });
+
+        contentHtml = `
+          <div class="space-y-3">
+            <!-- 검색 바 -->
+            <div class="bg-white rounded-2xl px-3.5 py-2.5 shadow-sm border border-stone-200 flex items-center gap-2">
+              <i data-lucide="search" class="w-4 h-4 text-stone-400"></i>
+              <input type="text" value="${state.memberSearch}" oninput="state.memberSearch=this.value; render();" placeholder="이름, 거주지역(예: 운정), 직책 검색..." class="w-full text-xs focus:outline-none bg-transparent" />
+              ${state.memberSearch ? `<button onclick="state.memberSearch=''; render();" class="text-xs text-stone-400">지우기</button>` : ''}
+            </div>
+
+            <div class="flex items-center justify-between px-1">
+              <span class="text-xs text-stone-500">검색된 회원: <strong class="text-sage-700">${filteredMembers.length}명</strong> / 전체 30명</span>
+              <span class="text-[11px] text-stone-400">터치 시 전화·문자 연결</span>
+            </div>
+
+            <!-- 회원 카드 리스트 -->
+            <div class="space-y-2">
+              ${filteredMembers.map(m => `
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-stone-200/80 flex items-center justify-between">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm ${m.role === '회장' || m.role === '총무' ? 'bg-sage-700 text-white' : m.role === '신입회원' ? 'bg-gold-100 text-gold-600 border border-amber-300' : 'bg-warmgray text-stone-700'}">
+                      ${m.name.slice(0, 1)}
+                    </div>
+                    <div>
+                      <div class="flex items-center gap-1.5">
+                        <span class="font-bold text-sm text-stone-800">${m.name}</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${m.role === '회장' || m.role === '총무' ? 'bg-sage-100 text-sage-800' : m.role === '신입회원' ? 'bg-amber-100 text-amber-800' : 'bg-stone-100 text-stone-600'}">${m.role}</span>
+                      </div>
+                      <p class="text-xs text-stone-500 mt-0.5">${m.area} · 생일 ${m.birthday} · 가입 ${m.joinDate}</p>
+                    </div>
+                  </div>
+                  <button onclick="showToast('${m.name}님 (${m.phone}) 연락처가 복사되었습니다.')" class="p-2 rounded-xl bg-sage-50 text-sage-700 hover:bg-sage-100 active:scale-95" title="연락처 보기">
+                    <i data-lucide="phone" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <!-- 서브 탭 바 -->
+        <div class="grid grid-cols-4 gap-1.5 bg-warmgray p-1.5 rounded-2xl">
+          ${subTabs.map(t => `
+            <button onclick="state.aboutSubTab='${t.id}'; render();" class="py-2 rounded-xl text-xs font-bold transition ${state.aboutSubTab === t.id ? 'bg-white text-sage-700 shadow-sm' : 'text-stone-500 hover:text-stone-700'}">
+              ${t.label}
+            </button>
+          `).join('')}
+        </div>
+        ${contentHtml}
+      `;
+    }
+
+    /* ==========================================================================
+       5. 탭 3: 모임·일정 (투표/참석체크, 희망모임 제안, 과거모임/사진첩, 신입인사)
+       ========================================================================== */
+    function renderMeeting() {
+      const subTabs = [
+        { id: 'vote', label: '모임 투표' },
+        { id: 'suggest', label: '번개·제안' },
+        { id: 'past', label: '사진·이력' },
+        { id: 'newbie', label: '신입인사' }
+      ];
+
+      let contentHtml = '';
+
+      if (state.meetingSubTab === 'vote') {
+        const attendList = state.members.filter(m => m.vote === 'attend');
+        const absentList = state.members.filter(m => m.vote === 'absent');
+        const undecidedList = state.members.filter(m => m.vote === 'undecided');
+        const myMember = state.members.find(m => m.id === state.currentUser.id);
+
+        contentHtml = `
+          <!-- 모임 상세 카드 -->
+          <div class="bg-white rounded-3xl p-5 shadow-sm border border-stone-200/80 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="bg-sage-600 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full">12월 정기모임</span>
+              <button onclick="showToast('카카오톡 단톡방 공유 링크가 복사되었습니다!')" class="text-xs text-stone-600 bg-warmgray px-2.5 py-1 rounded-xl flex items-center gap-1 hover:bg-stone-200">
+                <i data-lucide="share-2" class="w-3.5 h-3.5"></i> 카톡 공유
+              </button>
+            </div>
+            <h3 class="font-bold text-lg text-stone-800">${state.currentMeeting.title}</h3>
+            <div class="space-y-1.5 text-xs text-stone-600 bg-warmgray/70 p-3.5 rounded-2xl">
+              <p class="flex items-center gap-2"><i data-lucide="clock" class="w-4 h-4 text-sage-700 shrink-0"></i> ${state.currentMeeting.date}</p>
+              <p class="flex items-center gap-2"><i data-lucide="map-pin" class="w-4 h-4 text-sage-700 shrink-0"></i> ${state.currentMeeting.location}</p>
+              <p class="flex items-center gap-2"><i data-lucide="coins" class="w-4 h-4 text-gold-600 shrink-0"></i> ${state.currentMeeting.fee}</p>
+            </div>
+            <p class="text-xs text-stone-600 leading-relaxed">${state.currentMeeting.desc}</p>
+
+            <!-- 내 투표 및 동반인원 메모 입력 -->
+            <div class="pt-2 border-t border-stone-100 space-y-2.5">
+              <p class="text-xs font-bold text-stone-800">내 참석 여부 선택 (${myMember.name}님)</p>
+              <div class="grid grid-cols-3 gap-2">
+                <button onclick="castVote('attend')" class="py-2.5 rounded-2xl text-xs font-bold border transition ${myMember.vote === 'attend' ? 'bg-sage-600 text-white border-sage-600' : 'bg-stone-50 text-stone-600 border-stone-200'}">참석 (${attendList.length})</button>
+                <button onclick="castVote('absent')" class="py-2.5 rounded-2xl text-xs font-bold border transition ${myMember.vote === 'absent' ? 'bg-rose-600 text-white border-rose-600' : 'bg-stone-50 text-stone-600 border-stone-200'}">불참 (${absentList.length})</button>
+                <button onclick="castVote('undecided')" class="py-2.5 rounded-2xl text-xs font-bold border transition ${myMember.vote === 'undecided' ? 'bg-amber-500 text-white border-amber-500' : 'bg-stone-50 text-stone-600 border-stone-200'}">미정 (${undecidedList.length})</button>
+              </div>
+              <div class="flex gap-2">
+                <input id="companionInput" type="text" value="${myMember.companion}" placeholder="메모 (예: 부부동반 +1, 차량 카풀 가능)" class="flex-1 text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:border-sage-600" />
+                <button onclick="saveCompanionMemo()" class="bg-sage-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl hover:bg-sage-800">저장</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 실시간 참석자 현황 명단 -->
+          <div class="bg-white rounded-3xl p-4 shadow-sm border border-stone-200/80 space-y-3">
+            <h4 class="font-bold text-sm text-stone-800">실시간 투표 현황 (총 30명)</h4>
+            <div class="space-y-2">
+              <div class="bg-sage-50/80 rounded-2xl p-3">
+                <p class="text-xs font-bold text-sage-800 mb-1.5">✅ 참석 (${attendList.length}명)</p>
+                <div class="flex flex-wrap gap-1.5">
+                  ${attendList.map(m => `
+                    <span class="text-[11px] bg-white border border-sage-200 text-stone-700 px-2 py-0.5 rounded-lg">
+                      ${m.name}${m.companion ? ` <em class="text-sage-700 not-italic">(${m.companion})</em>` : ''}
+                    </span>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="bg-rose-50/70 rounded-2xl p-3">
+                <p class="text-xs font-bold text-rose-800 mb-1.5">❌ 불참 (${absentList.length}명)</p>
+                <div class="flex flex-wrap gap-1.5">
+                  ${absentList.map(m => `<span class="text-[11px] bg-white border border-rose-200 text-stone-600 px-2 py-0.5 rounded-lg">${m.name}${m.companion ? ` (${m.companion})` : ''}</span>`).join('')}
+                </div>
+              </div>
+              <div class="bg-amber-50/70 rounded-2xl p-3">
+                <p class="text-xs font-bold text-amber-800 mb-1.5">⏳ 미정 (${undecidedList.length}명)</p>
+                <div class="flex flex-wrap gap-1.5">
+                  ${undecidedList.map(m => `<span class="text-[11px] bg-white border border-amber-200 text-stone-600 px-2 py-0.5 rounded-lg">${m.name}</span>`).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.meetingSubTab === 'suggest') {
+        contentHtml = `
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-sm text-stone-800">희망 모임 · 번개 제안방</h3>
+              <p class="text-xs text-stone-500">회원 누구나 자유롭게 소모임과 번개를 제안하세요.</p>
+            </div>
+            <button onclick="openNewSuggestionModal()" class="bg-sage-700 text-white text-xs font-bold px-3.5 py-2 rounded-2xl shadow-sm flex items-center gap-1 hover:bg-sage-800">
+              <i data-lucide="plus" class="w-4 h-4"></i> 새 제안
+            </button>
+          </div>
+
+          <div class="space-y-3">
+            ${state.suggestions.map(s => `
+              <div class="bg-white rounded-3xl p-4 shadow-sm border border-stone-200/80 space-y-2">
+                <div class="flex items-center justify-between text-xs text-stone-400">
+                  <span class="font-semibold text-sage-700">${s.author} 회원</span>
+                  <span>${s.date}</span>
+                </div>
+                <h4 class="font-bold text-sm text-stone-800">${s.title}</h4>
+                <p class="text-xs text-stone-600 leading-relaxed">${s.content}</p>
+                <div class="pt-2 flex items-center justify-between border-t border-stone-100">
+                  <button onclick="toggleSuggestionLike(${s.id})" class="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl transition ${s.liked ? 'bg-rose-50 text-rose-600 border border-rose-200' : 'bg-stone-50 text-stone-600 border border-stone-200'}">
+                    <i data-lucide="heart" class="w-3.5 h-3.5 ${s.liked ? 'fill-rose-500' : ''}"></i>
+                    함께하고 싶어요 (${s.likes}명)
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (state.meetingSubTab === 'past') {
+        contentHtml = `
+          <div class="space-y-3">
+            <h3 class="font-bold text-sm text-stone-800 px-1">과거 모임 이력 및 추억 사진첩</h3>
+            ${state.pastMeetings.map(pm => `
+              <div onclick="openPastMeetingModal(${pm.id})" class="cursor-pointer bg-white rounded-3xl overflow-hidden shadow-sm border border-stone-200/80 hover:border-sage-400 transition">
+                <div class="h-40 bg-stone-200 relative">
+                  <img src="${pm.photos[0].url}" alt="${pm.title}" class="w-full h-full object-cover" />
+                  <span class="absolute top-3 right-3 bg-stone-900/70 text-white text-[11px] px-2.5 py-1 rounded-full">
+                    사진 ${pm.photos.length}장
+                  </span>
+                </div>
+                <div class="p-4 space-y-1.5">
+                  <div class="flex items-center justify-between text-xs text-stone-500">
+                    <span>${pm.date}</span>
+                    <span class="text-sage-700 font-semibold">참석 ${pm.attendees}명</span>
+                  </div>
+                  <h4 class="font-bold text-sm text-stone-800">${pm.title}</h4>
+                  <p class="text-xs text-stone-600 line-clamp-2">${pm.summary}</p>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (state.meetingSubTab === 'newbie') {
+        contentHtml = `
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-sm text-stone-800">신입회원 인사방</h3>
+              <p class="text-xs text-stone-500">새로 오신 아우살 가족을 따뜻하게 맞아주세요!</p>
+            </div>
+            <button onclick="openNewbieModal()" class="bg-gold-600 text-white text-xs font-bold px-3.5 py-2 rounded-2xl shadow-sm flex items-center gap-1">
+              <i data-lucide="smile-plus" class="w-4 h-4"></i> 인사 남기기
+            </button>
+          </div>
+          <div class="space-y-3">
+            ${state.newbieGreetings.map(nb => `
+              <div class="bg-white rounded-3xl p-4 shadow-sm border border-stone-200/80 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="bg-gold-100 text-gold-600 text-xs font-bold px-2.5 py-0.5 rounded-full">신입회원</span>
+                    <strong class="text-sm text-stone-800">${nb.name}</strong>
+                    <span class="text-xs text-stone-400">(${nb.area})</span>
+                  </div>
+                  <span class="text-[11px] text-stone-400">${nb.date}</span>
+                </div>
+                <p class="text-xs text-stone-700 leading-relaxed bg-warmgray/60 p-3 rounded-2xl">${nb.intro}</p>
+                <div class="space-y-1 pl-2 border-l-2 border-sage-200">
+                  ${nb.welcomes.map(w => `<p class="text-[11px] text-stone-600">💬 ${w}</p>`).join('')}
+                </div>
+                <div class="flex gap-2 pt-1">
+                  <input id="welcomeInput_${nb.id}" type="text" placeholder="환영 댓글을 남겨주세요..." class="flex-1 text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-1.5 focus:outline-none" />
+                  <button onclick="addWelcomeComment(${nb.id})" class="bg-sage-600 text-white text-xs font-semibold px-3 py-1.5 rounded-xl">등록</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="grid grid-cols-4 gap-1.5 bg-warmgray p-1.5 rounded-2xl">
+          ${subTabs.map(t => `
+            <button onclick="state.meetingSubTab='${t.id}'; render();" class="py-2 rounded-xl text-xs font-bold transition ${state.meetingSubTab === t.id ? 'bg-white text-sage-700 shadow-sm' : 'text-stone-500 hover:text-stone-700'}">
+              ${t.label}
+            </button>
+          `).join('')}
+        </div>
+        ${contentHtml}
+      `;
+    }
+
+    /* ==========================================================================
+       6. 탭 4: 회원 놀이터·정보 공유
+       ========================================================================== */
+    function renderPlayground() {
+      const categories = ['전체', '공지사항', '왁자지껄/일상', '맛집·여행', '상품정보', '주제별 토론'];
+      const filteredPosts = state.playgroundCategory === '전체'
+        ? state.posts
+        : state.posts.filter(p => p.category === state.playgroundCategory);
+
+      return `
+        <!-- 상단 타이틀 & 글쓰기 버튼 -->
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="font-bold text-base text-stone-800">아우살 놀이터 · 정보 공유</h2>
+            <p class="text-xs text-stone-500">소소한 일상, 맛집, 꿀템, 토론을 자유롭게 나누세요.</p>
+          </div>
+          <button onclick="openNewPostModal()" class="bg-sage-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-2xl shadow-sm flex items-center gap-1 hover:bg-sage-800 active:scale-95">
+            <i data-lucide="pen-square" class="w-4 h-4"></i> 글쓰기
+          </button>
+        </div>
+
+        <!-- 카테고리 가로 스크롤 필터 -->
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          ${categories.map(cat => `
+            <button onclick="state.playgroundCategory='${cat}'; render();" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${state.playgroundCategory === cat ? 'bg-sage-700 text-white shadow-sm' : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-50'}">
+              ${cat}
+            </button>
+          `).join('')}
+        </div>
+
+        <!-- 게시글 목록 -->
+        <div class="space-y-2.5">
+          ${filteredPosts.map(post => `
+            <div onclick="openPostDetail(${post.id})" class="cursor-pointer bg-white rounded-3xl p-4 shadow-sm border ${post.pinned ? 'border-amber-300 bg-gold-100/30' : 'border-stone-200/80'} space-y-2 hover:border-sage-400 transition">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-lg ${post.category === '공지사항' ? 'bg-gold-600 text-white' : 'bg-sage-50 text-sage-700'}">${post.category}</span>
+                  <span class="text-xs font-semibold text-stone-700">${post.author}</span>
+                </div>
+                <span class="text-[11px] text-stone-400">${post.date}</span>
+              </div>
+              <h3 class="font-bold text-sm text-stone-800 leading-snug">${post.title}</h3>
+              <p class="text-xs text-stone-600 line-clamp-2 leading-relaxed">${post.content}</p>
+              <div class="flex items-center justify-between pt-1.5 border-t border-stone-100 text-[11px] text-stone-400">
+                <span>조회 ${post.views}</span>
+                <span class="text-sage-700 font-semibold flex items-center gap-1">
+                  <i data-lucide="message-square" class="w-3.5 h-3.5"></i> 댓글 ${post.comments.length}개
+                </span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       7. 탭 5: 회계장부 (결산 요약, 회원별 회비 관리, 회비외 수입, 지출/영수증)
+       ========================================================================== */
+    function renderAccounting() {
+      // 실시간 회계 집계 계산
+      const paidMembers = state.members.filter(m => m.paid);
+      const unpaidMembers = state.members.filter(m => !m.paid);
+      const totalDuesIncome = paidMembers.length * state.accounting.monthlyFeeAmount;
+      const totalExtraIncome = state.accounting.extraIncomes.reduce((acc, cur) => acc + cur.amount, 0);
+      const totalExpense = state.accounting.expenses.reduce((acc, cur) => acc + cur.amount, 0);
+      const currentBalance = state.accounting.baseCarryOver + totalDuesIncome + totalExtraIncome - totalExpense;
+
+      const subTabs = [
+        { id: 'summary', label: '결산 요약' },
+        { id: 'dues', label: '회비 관리' },
+        { id: 'extra', label: '찬조·수입' },
+        { id: 'expense', label: '지출·영수증' }
+      ];
+
+      let contentHtml = '';
+
+      if (state.accountingSubTab === 'summary') {
+        contentHtml = `
+          <!-- 이달의 결산 요약 대시보드 카드 -->
+          <div class="bg-gradient-to-br from-stone-800 to-stone-900 text-white rounded-3xl p-5 shadow-md space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-stone-300">2026년 12월 현재 모임통장 잔액</span>
+              <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2.5 py-0.5 rounded-full">실시간 연동</span>
+            </div>
+            <div class="text-2xl font-extrabold tracking-tight text-amber-300">
+              ${formatWon(currentBalance)}
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-3 border-t border-white/10 text-xs">
+              <div>
+                <span class="text-stone-400 block text-[11px]">이달 회비수입</span>
+                <strong class="text-emerald-300 text-sm">+${(totalDuesIncome / 10000).toLocaleString()}만원</strong>
+              </div>
+              <div>
+                <span class="text-stone-400 block text-[11px]">회비외 찬조</span>
+                <strong class="text-sky-300 text-sm">+${(totalExtraIncome / 10000).toLocaleString()}만원</strong>
+              </div>
+              <div>
+                <span class="text-stone-400 block text-[11px]">최근 지출합계</span>
+                <strong class="text-rose-300 text-sm">-${(totalExpense / 10000).toLocaleString()}만원</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- 회비 납부율 프로그레스 카드 -->
+          <div class="bg-white rounded-3xl p-4 shadow-sm border border-stone-200/80 space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-stone-800">12월 정기 회비 납부율 (월 30,000원)</span>
+              <span class="font-bold text-sage-700">${paidMembers.length} / 30명 (${Math.round((paidMembers.length / 30) * 100)}%)</span>
+            </div>
+            <div class="w-full h-3 bg-stone-100 rounded-full overflow-hidden">
+              <div class="h-full bg-sage-600 rounded-full transition-all duration-300" style="width: ${(paidMembers.length / 30) * 100}%"></div>
+            </div>
+            <div class="flex items-center justify-between text-xs pt-1">
+              <span class="text-stone-500">미납 인원: <strong class="text-rose-600">${unpaidMembers.length}명</strong> (${unpaidMembers.map(m => m.name).join(', ') || '없음'})</span>
+              <button onclick="state.accountingSubTab='dues'; render();" class="text-sage-700 font-semibold hover:underline">명부 확인 &gt;</button>
+            </div>
+          </div>
+
+          <!-- 결산 내역 요약표 -->
+          <div class="bg-white rounded-3xl p-4 shadow-sm border border-stone-200/80 space-y-2.5">
+            <h4 class="font-bold text-sm text-stone-800">월간 결산 상세 계산표</h4>
+            <div class="divide-y divide-stone-100 text-xs">
+              <div class="py-2 flex justify-between"><span class="text-stone-500">전월 이월 잔액</span><span class="font-semibold">${formatWon(state.accounting.baseCarryOver)}</span></div>
+              <div class="py-2 flex justify-between"><span class="text-stone-500">정기 회비 수입 (${paidMembers.length}명 × 3만원)</span><span class="font-semibold text-sage-700">+${formatWon(totalDuesIncome)}</span></div>
+              <div class="py-2 flex justify-between"><span class="text-stone-500">회비 외 수입 (찬조·가입비)</span><span class="font-semibold text-sage-700">+${formatWon(totalExtraIncome)}</span></div>
+              <div class="py-2 flex justify-between"><span class="text-stone-500">지출 합계 (식대·경조사·예약금)</span><span class="font-semibold text-rose-600">-${formatWon(totalExpense)}</span></div>
+              <div class="py-2.5 flex justify-between font-bold text-sm text-stone-900"><span>현재 총 잔액</span><span class="text-sage-800">${formatWon(currentBalance)}</span></div>
+            </div>
+          </div>
+        `;
+      } else if (state.accountingSubTab === 'dues') {
+        contentHtml = `
+          <div class="bg-white rounded-3xl p-4 shadow-sm border border-stone-200/80 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="font-bold text-sm text-stone-800">회원별 12월 회비 납부 현황</h3>
+                <p class="text-[11px] text-stone-500 mt-0.5">
+                  ${state.isAdmin
+                    ? '💡 총무·회장 모드: 회원 버튼을 눌러 납부/미납 상태를 즉시 변경할 수 있습니다.'
+                    : '상단에서 [총무·회장 모드]로 전환하면 입금 체크를 직접 테스트할 수 있습니다.'}
+                </p>
+              </div>
+            </div>
+
+            <!-- 필터 버튼 -->
+            <div class="flex gap-1.5 text-xs">
+              <button onclick="state.memberFilter='all'; render();" class="px-3 py-1 rounded-full font-semibold ${state.memberFilter === 'all' ? 'bg-stone-800 text-white' : 'bg-stone-100 text-stone-600'}">전체 (30)</button>
+              <button onclick="state.memberFilter='paid'; render();" class="px-3 py-1 rounded-full font-semibold ${state.memberFilter === 'paid' ? 'bg-sage-600 text-white' : 'bg-sage-50 text-sage-700'}">납부완료 (${paidMembers.length})</button>
+              <button onclick="state.memberFilter='unpaid'; render();" class="px-3 py-1 rounded-full font-semibold ${state.memberFilter === 'unpaid' ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-600'}">미납 (${unpaidMembers.length})</button>
+            </div>
+
+            <!-- 30명 그리드 체크리스트 -->
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              ${state.members
+                .filter(m => state.memberFilter === 'all' ? true : state.memberFilter === 'paid' ? m.paid : !m.paid)
+                .map(m => `
+                  <button onclick="toggleMemberDues(${m.id})" class="flex items-center justify-between p-2.5 rounded-2xl border text-left transition ${m.paid ? 'bg-sage-50/60 border-sage-200' : 'bg-rose-50/70 border-rose-200'} ${state.isAdmin ? 'hover:scale-[1.02] active:scale-95 cursor-pointer' : 'cursor-default'}">
+                    <div>
+                      <span class="text-xs font-bold text-stone-800 block">${m.name}</span>
+                      <span class="text-[10px] text-stone-500">${m.role}</span>
+                    </div>
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-lg ${m.paid ? 'bg-sage-600 text-white' : 'bg-rose-600 text-white'}">
+                      ${m.paid ? '완납' : '미납'}
+                    </span>
+                  </button>
+                `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (state.accountingSubTab === 'extra') {
+        contentHtml = `
+          <div class="bg-white rounded-3xl p-4 shadow-sm border border-stone-200/80 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-sm text-stone-800">회비 외 수입 이력 (찬조금·가입비)</h3>
+              <span class="text-xs font-bold text-sage-700">총 +${formatWon(totalExtraIncome)}</span>
+            </div>
+            <div class="space-y-2.5">
+              ${state.accounting.extraIncomes.map(item => `
+                <div class="bg-warmgray/70 rounded-2xl p-3.5 space-y-1">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] text-stone-400">${item.date}</span>
+                    <span class="text-sm font-bold text-sage-700">+${formatWon(item.amount)}</span>
+                  </div>
+                  <p class="font-bold text-xs text-stone-800">${item.title}</p>
+                  <p class="text-[11px] text-stone-500">${item.note}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (state.accountingSubTab === 'expense') {
+        contentHtml = `
+          <div class="bg-white rounded-3xl p-4 shadow-sm border border-stone-200/80 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-sm text-stone-800">지출 내역 및 영수증 증빙</h3>
+              <span class="text-xs font-bold text-rose-600">총 -${formatWon(totalExpense)}</span>
+            </div>
+            <div class="space-y-2.5">
+              ${state.accounting.expenses.map(exp => `
+                <div class="border border-stone-200 rounded-2xl p-3.5 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] bg-stone-100 text-stone-600 px-2 py-0.5 rounded-md font-semibold">${exp.category} · ${exp.date}</span>
+                    <span class="text-sm font-bold text-rose-600">-${formatWon(exp.amount)}</span>
+                  </div>
+                  <p class="font-bold text-xs text-stone-800">${exp.title}</p>
+                  <div class="flex items-center justify-between pt-1">
+                    <span class="text-[11px] text-stone-400">${exp.store}</span>
+                    <button onclick="openReceiptModal(${exp.id})" class="text-[11px] font-bold text-sage-700 bg-sage-50 px-2.5 py-1 rounded-xl border border-sage-200 flex items-center gap-1 hover:bg-sage-100">
+                      <i data-lucide="receipt" class="w-3.5 h-3.5"></i> 영수증 보기
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="grid grid-cols-4 gap-1.5 bg-warmgray p-1.5 rounded-2xl">
+          ${subTabs.map(t => `
+            <button onclick="state.accountingSubTab='${t.id}'; render();" class="py-2 rounded-xl text-xs font-bold transition ${state.accountingSubTab === t.id ? 'bg-white text-sage-700 shadow-sm' : 'text-stone-500 hover:text-stone-700'}">
+              ${t.label}
+            </button>
+          `).join('')}
+        </div>
+        ${contentHtml}
+      `;
+    }
+
+    /* ==========================================================================
+       8. 인터랙션 액션 핸들러 (투표, 글쓰기, 댓글, 총무 회비 토글, 모달)
+       ========================================================================== */
+    // 모임 참석 투표
+    function castVote(status) {
+      const me = state.members.find(m => m.id === state.currentUser.id);
+      me.vote = status;
+      const label = status === 'attend' ? '참석' : status === 'absent' ? '불참' : '미정';
+      showToast(`12월 정기모임 투표가 [${label}]으로 반영되었습니다.`);
+      render();
+    }
+
+    // 동반인원 메모 저장
+    function saveCompanionMemo() {
+      const val = document.getElementById('companionInput').value.trim();
+      const me = state.members.find(m => m.id === state.currentUser.id);
+      me.companion = val;
+      showToast('참석 메모가 저장되었습니다.');
+      render();
+    }
+
+    // 희망 모임 제안 좋아요
+    function toggleSuggestionLike(id) {
+      const item = state.suggestions.find(s => s.id === id);
+      if (!item) return;
+      item.liked = !item.liked;
+      item.likes += item.liked ? 1 : -1;
+      render();
+    }
+
+    // 새 모임 제안 모달
+    function openNewSuggestionModal() {
+      openModal('새 희망 모임 · 번개 제안', `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1">모임 제목</label>
+            <input id="newSugTitle" type="text" placeholder="예: 주말 아침 운정호수공원 산책 번개" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-sage-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1">세부 내용 (일시·장소·인원)</label>
+            <textarea id="newSugContent" rows="4" placeholder="원하시는 날짜, 장소, 예상 비용 등을 자유롭게 적어주세요." class="w-full border border-stone-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-sage-600"></textarea>
+          </div>
+          <button onclick="submitNewSuggestion()" class="w-full bg-sage-700 text-white font-bold py-2.5 rounded-2xl text-xs hover:bg-sage-800">제안 등록하기</button>
+        </div>
+      `);
+    }
+
+    function submitNewSuggestion() {
+      const title = document.getElementById('newSugTitle').value.trim();
+      const content = document.getElementById('newSugContent').value.trim();
+      if (!title || !content) {
+        showToast('제목과 내용을 모두 입력해 주세요.');
+        return;
+      }
+      state.suggestions.unshift({
+        id: Date.now(),
+        title,
+        author: state.isAdmin ? '이수진 총무' : state.currentUser.name,
+        date: '12/01',
+        likes: 1,
+        liked: true,
+        content
+      });
+      closeModal();
+      showToast('새로운 모임 제안이 등록되었습니다!');
+      render();
+    }
+
+    // 과거 모임 사진첩 모달
+    function openPastMeetingModal(id) {
+      const pm = state.pastMeetings.find(p => p.id === id);
+      if (!pm) return;
+      openModal(pm.title, `
+        <div class="space-y-3">
+          <div class="bg-warmgray rounded-2xl p-3 text-xs space-y-1">
+            <p><strong>일시:</strong> ${pm.date} (참석 ${pm.attendees}명)</p>
+            <p><strong>장소:</strong> ${pm.location}</p>
+            <p class="text-stone-600 pt-1">${pm.summary}</p>
+          </div>
+          <div class="space-y-3">
+            ${pm.photos.map(ph => `
+              <div class="space-y-1">
+                <img src="${ph.url}" alt="${ph.caption}" class="w-full rounded-2xl shadow-sm" />
+                <p class="text-xs text-center text-stone-500">${ph.caption}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `);
+    }
+
+    // 신입회원 인사 등록 모달 & 환영 댓글
+    function openNewbieModal() {
+      openModal('신입회원 가입 인사 남기기', `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1">거주 지역</label>
+            <input id="nbArea" type="text" placeholder="예: 파주 운정" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1">가입 인사말</label>
+            <textarea id="nbIntro" rows="4" placeholder="아우살 회원님들께 첫 인사를 남겨주세요!" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-xs"></textarea>
+          </div>
+          <button onclick="submitNewbie()" class="w-full bg-gold-600 text-white font-bold py-2.5 rounded-2xl text-xs">인사말 등록하기</button>
+        </div>
+      `);
+    }
+
+    function submitNewbie() {
+      const area = document.getElementById('nbArea').value.trim() || '파주';
+      const intro = document.getElementById('nbIntro').value.trim();
+      if (!intro) {
+        showToast('인사말을 입력해 주세요.');
+        return;
+      }
+      state.newbieGreetings.unshift({
+        id: Date.now(),
+        name: state.currentUser.name,
+        date: '2026.12.01',
+        area,
+        intro,
+        welcomes: ['김태호 회장: 아우살에 오신 걸 진심으로 환영합니다!']
+      });
+      closeModal();
+      showToast('신입회원 인사말이 등록되었습니다!');
+      render();
+    }
+
+    function addWelcomeComment(id) {
+      const input = document.getElementById(`welcomeInput_${id}`);
+      const val = input.value.trim();
+      if (!val) return;
+      const item = state.newbieGreetings.find(n => n.id === id);
+      const writer = state.isAdmin ? '이수진 총무' : state.currentUser.name;
+      item.welcomes.push(`${writer}: ${val}`);
+      showToast('환영 댓글이 등록되었습니다.');
+      render();
+    }
+
+    // 놀이터 게시글 상세보기 & 댓글 작성
+    function openPostDetail(postId) {
+      const post = state.posts.find(p => p.id === postId);
+      if (!post) return;
+      post.views += 1;
+
+      openModal(post.category, `
+        <div class="space-y-4">
+          <div class="space-y-1.5 border-b border-stone-100 pb-3">
+            <h4 class="font-bold text-base text-stone-900 leading-snug">${post.title}</h4>
+            <div class="flex items-center justify-between text-xs text-stone-400">
+              <span>작성자: <strong class="text-stone-700">${post.author}</strong></span>
+              <span>${post.date} · 조회 ${post.views}</span>
+            </div>
+          </div>
+          <div class="text-xs leading-relaxed text-stone-700 whitespace-pre-line bg-warmgray/50 p-3.5 rounded-2xl">${post.content}</div>
+          
+          <!-- 댓글 영역 -->
+          <div class="space-y-2.5 pt-1">
+            <p class="text-xs font-bold text-stone-800">댓글 (${post.comments.length}개)</p>
+            <div class="space-y-2 max-h-40 overflow-y-auto">
+              ${post.comments.length === 0 ? '<p class="text-xs text-stone-400">첫 번째 댓글을 남겨보세요.</p>' : post.comments.map(c => `
+                <div class="bg-stone-50 rounded-xl p-2.5 text-xs">
+                  <span class="font-bold text-sage-800">${c.author}</span>
+                  <p class="text-stone-700 mt-0.5">${c.text}</p>
+                </div>
+              `).join('')}
+            </div>
+            <div class="flex gap-2 pt-1">
+              <input id="modalCommentInput" type="text" placeholder="따뜻한 댓글을 입력하세요..." class="flex-1 text-xs border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:border-sage-600" />
+              <button onclick="submitPostComment(${post.id})" class="bg-sage-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl">등록</button>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function submitPostComment(postId) {
+      const input = document.getElementById('modalCommentInput');
+      const text = input.value.trim();
+      if (!text) return;
+      const post = state.posts.find(p => p.id === postId);
+      const author = state.isAdmin ? '이수진 총무' : state.currentUser.name;
+      post.comments.push({ author, text });
+      openPostDetail(postId);
+      render();
+      showToast('댓글이 등록되었습니다.');
+    }
+
+    // 놀이터 새 글쓰기 모달
+    function openNewPostModal() {
+      const catOptions = state.isAdmin
+        ? ['공지사항', '왁자지껄/일상', '맛집·여행', '상품정보', '주제별 토론']
+        : ['왁자지껄/일상', '맛집·여행', '상품정보', '주제별 토론'];
+
+      openModal('놀이터 새 글 작성', `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1">카테고리</label>
+            <select id="newPostCat" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-xs bg-white">
+              ${catOptions.map(c => `<option value="${c}">${c}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1">제목</label>
+            <input id="newPostTitle" type="text" placeholder="제목을 입력해 주세요" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1">내용</label>
+            <textarea id="newPostContent" rows="5" placeholder="회원님들과 나누고 싶은 이야기를 적어주세요." class="w-full border border-stone-200 rounded-xl px-3 py-2 text-xs"></textarea>
+          </div>
+          <button onclick="submitNewPost()" class="w-full bg-sage-700 text-white font-bold py-2.5 rounded-2xl text-xs">게시글 등록하기</button>
+        </div>
+      `);
+    }
+
+    function submitNewPost() {
+      const category = document.getElementById('newPostCat').value;
+      const title = document.getElementById('newPostTitle').value.trim();
+      const content = document.getElementById('newPostContent').value.trim();
+      if (!title || !content) {
+        showToast('제목과 내용을 모두 입력해 주세요.');
+        return;
+      }
+      state.posts.unshift({
+        id: Date.now(),
+        category,
+        pinned: category === '공지사항',
+        title,
+        author: state.isAdmin ? '이수진 총무' : state.currentUser.name,
+        date: '2026.12.01',
+        views: 1,
+        content,
+        comments: []
+      });
+      closeModal();
+      showToast('게시글이 성공적으로 등록되었습니다!');
+      render();
+    }
+
+    // 총무·회장 모드: 회원별 회비 납부/미납 실시간 토글
+    function toggleMemberDues(memberId) {
+      if (!state.isAdmin) {
+        showToast('회비 체크는 상단 [총무·회장 모드]에서 가능합니다.');
+        return;
+      }
+      const member = state.members.find(m => m.id === memberId);
+      if (!member) return;
+      member.paid = !member.paid;
+      showToast(`${member.name}님 회비 상태가 [${member.paid ? '완납' : '미납'}]으로 변경되어 잔액에 반영되었습니다.`);
+      render();
+    }
+
+    // 지출 영수증 미리보기 팝업
+    function openReceiptModal(expId) {
+      const exp = state.accounting.expenses.find(e => e.id === expId);
+      if (!exp) return;
+      openModal('지출 영수증 증빙 내역', `
+        <div class="bg-stone-50 border-2 border-dashed border-stone-300 rounded-2xl p-4 font-mono text-xs space-y-3">
+          <div class="text-center border-b border-dashed border-stone-300 pb-2">
+            <p class="font-bold text-sm text-stone-800">[전자 영수증 매출전표]</p>
+            <p class="text-[11px] text-stone-500">승인번호: ${exp.receiptNo}</p>
+          </div>
+          <div class="space-y-1 text-stone-700">
+            <div class="flex justify-between"><span>가맹점명:</span><strong>${exp.store}</strong></div>
+            <div class="flex justify-between"><span>거래일시:</span><span>${exp.date}</span></div>
+            <div class="flex justify-between"><span>결제수단:</span><span>${exp.card}</span></div>
+            <div class="flex justify-between"><span>집행항목:</span><span>${exp.category}</span></div>
+          </div>
+          <div class="border-t border-dashed border-stone-300 pt-2 flex justify-between items-center text-sm font-bold text-stone-900">
+            <span>합계 금액</span>
+            <span class="text-rose-600">${formatWon(exp.amount)}</span>
+          </div>
+          <p class="text-[10px] text-center text-stone-400 pt-1">아우살 모임통장 투명 회계 증빙용</p>
+        </div>
+      `);
+    }
+
+    /* ==========================================================================
+       9. 메인 렌더링 루프 및 초기화
+       ========================================================================== */
+    function render() {
+      const main = document.getElementById('mainContent');
+      if (state.currentTab === 'home') {
+        main.innerHTML = renderHome();
+      } else if (state.currentTab === 'about') {
+        main.innerHTML = renderAbout();
+      } else if (state.currentTab === 'meeting') {
+        main.innerHTML = renderMeeting();
+      } else if (state.currentTab === 'playground') {
+        main.innerHTML = renderPlayground();
+      } else if (state.currentTab === 'accounting') {
+        main.innerHTML = renderAccounting();
+      }
+      lucide.createIcons();
+    }
+
+    window.onload = function() {
+      switchTab('home');
+    };
+  </script>
+</body>
+</html>
