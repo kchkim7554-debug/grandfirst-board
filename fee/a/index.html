@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f9d76">
+<title>회비 장부 · 시안 A</title>
+<style>
+:root{
+  --bg:#eef5f2; --card:#fff; --ink:#132a22; --muted:#6b8378; --line:#dce8e3;
+  --mint:#0f9d76; --mint-d:#0b7f5f; --soft:#e5f5ee;
+  --in:#0b8f6b; --out:#d9534f; --warn:#b7791f;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  font-size:15px;line-height:1.45;padding-bottom:96px}
+.top{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,#0f9d76,#0b8f6b);color:#fff;
+      padding:14px 16px;display:flex;align-items:center;gap:8px;box-shadow:0 2px 8px rgba(10,60,45,.18)}
+.brand{font-weight:800;font-size:17px;letter-spacing:-.3px;flex:1;min-width:0}
+.brand small{display:block;font-weight:600;font-size:11.5px;opacity:.85;letter-spacing:0}
+.chip{border:0;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:700;background:rgba(255,255,255,.18);color:#fff;cursor:pointer}
+.chip.on{background:#fff;color:var(--mint-d)}
+.wrap{max-width:560px;margin:0 auto;padding:12px}
+.card{background:var(--card);border-radius:16px;box-shadow:0 1px 2px rgba(16,40,30,.05),0 6px 16px rgba(16,40,30,.06);padding:14px}
+.sel-none{color:var(--muted);font-size:13px}
+h2{font-size:13px;color:var(--muted);font-weight:800;letter-spacing:-.2px;margin:16px 4px 8px}
+/* 요약 */
+.sum .mon{font-size:12.5px;font-weight:800;color:var(--mint-d);background:var(--soft);display:inline-block;padding:3px 9px;border-radius:999px}
+.sum .bal{display:flex;align-items:flex-end;gap:6px;margin:10px 0 2px}
+.sum .bal .lab{font-size:12.5px;color:var(--muted);font-weight:700}
+.sum .bal .num{font-size:28px;font-weight:900;letter-spacing:-1px;line-height:1}
+.sum .bal .num small{font-size:15px;font-weight:800}
+.sum .row{display:flex;gap:10px;margin-top:12px}
+.sum .row .b{flex:1;background:#f6faf8;border:1px solid var(--line);border-radius:12px;padding:9px 10px}
+.sum .row .b .k{font-size:11.5px;color:var(--muted);font-weight:700}
+.sum .row .b .v{font-size:15.5px;font-weight:900;letter-spacing:-.4px;margin-top:2px}
+.in{color:var(--in)} .out{color:var(--out)}
+.carry{font-size:11.5px;color:var(--muted);margin-top:9px}
+/* 월 목록 */
+.mrow{display:flex;align-items:center;gap:10px;padding:11px 12px;background:#fff;border-radius:13px;margin-bottom:8px;cursor:pointer;
+      box-shadow:0 1px 2px rgba(16,40,30,.05);border:1.5px solid transparent}
+.mrow.on{border-color:var(--mint);background:#f7fffb}
+.mrow .ym{width:78px;flex:none;font-weight:800;font-size:13.5px;letter-spacing:-.3px}
+.mrow .ym small{display:block;font-size:11px;color:var(--muted);font-weight:700}
+.mrow .mid{flex:1;font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.5}
+.mrow .mid b{font-weight:800}
+.mrow .mb{text-align:right;font-size:13.5px;font-weight:900;letter-spacing:-.4px}
+.mrow .mb small{display:block;font-size:10.5px;color:var(--muted);font-weight:700}
+/* 장부 */
+.lhead{display:flex;align-items:center;gap:8px;margin:0 2px 8px}
+.lhead b{font-size:14.5px;font-weight:900;letter-spacing:-.3px}
+.lhead .cnt{font-size:11.5px;color:var(--muted);font-weight:700}
+.ledger{padding:4px 0}
+.lrow{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid #f0f5f2}
+.lrow:last-child{border-bottom:0}
+.lrow.tap{cursor:pointer}
+.lrow.tap:active{background:#f4faf7}
+.l-date{width:42px;flex:none;font-size:11.5px;color:var(--muted);font-weight:800;letter-spacing:-.2px}
+.l-desc{flex:1;min-width:0;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{display:inline-block;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:6px;margin-right:6px;vertical-align:1px}
+.tag.in{background:#e6f7f0;color:var(--in)} .tag.out{background:#fdeceb;color:var(--out)}
+.l-amt{font-size:13.5px;font-weight:900;letter-spacing:-.4px;white-space:nowrap}
+.grptot{display:flex;justify-content:space-between;padding:10px 4px 2px;font-size:12.5px;font-weight:800;color:var(--muted)}
+.grpbadge{font-size:10.5px;font-weight:800;color:var(--mint-d);background:var(--soft);border-radius:6px;padding:1px 6px;margin-left:4px}
+.sub td,.sub .l-desc{color:#33564a}
+.subrow{padding-left:14px;background:#fafdfb;border-radius:8px}
+.empty{color:var(--muted);font-size:13px;text-align:center;padding:22px 0}
+/* 관리자 */
+.fab{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));z-index:30;
+     background:linear-gradient(180deg,rgba(238,245,242,0),var(--bg) 46%)}
+.fab button{width:100%;max-width:560px;display:block;margin:0 auto;border:0;border-radius:14px;padding:14px;font-size:15px;font-weight:900;
+     background:var(--mint);color:#fff;box-shadow:0 6px 16px rgba(15,157,118,.32);cursor:pointer}
+.adminbar{background:#fff8e6;border:1px solid #f0dfae;color:#8a6416;border-radius:12px;padding:9px 12px;font-size:12.5px;font-weight:700;margin-bottom:10px;display:flex;gap:8px;align-items:center}
+.adminbar .x{margin-left:auto;background:#fff;border:1px solid #e8d59a;border-radius:8px;padding:3px 9px;font-size:11.5px;font-weight:800;color:#8a6416;cursor:pointer}
+footer{max-width:560px;margin:22px auto 0;padding:0 16px 10px;font-size:11.5px;color:var(--muted);text-align:center;line-height:1.7}
+footer a{color:var(--mint-d);font-weight:800;text-decoration:none}
+/* 시트 */
+.sw{position:fixed;inset:0;z-index:50;display:none}
+.sw.open{display:block}
+.sw .bg{position:absolute;inset:0;background:rgba(10,30,24,.42)}
+.sh{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:#fff;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));
+    box-shadow:0 -8px 30px rgba(10,30,24,.22);max-height:90vh;overflow:auto}
+.sh h3{margin:0 0 4px;font-size:16.5px;font-weight:900;letter-spacing:-.4px}
+.sh .sub{color:var(--muted);font-size:12px;margin-bottom:14px}
+.sh .grab{width:38px;height:4px;background:#e2ece7;border-radius:99px;margin:0 auto 12px}
+label.f{display:block;font-size:12px;font-weight:800;color:var(--muted);margin:12px 2px 5px}
+input.f,select.f,textarea.f{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:11px 12px;font-size:15px;font-family:inherit;background:#fbfdfc;color:var(--ink)}
+input.f:focus,select.f:focus{outline:0;border-color:var(--mint);background:#fff}
+.btns{display:flex;gap:8px;margin-top:18px}
+.btns button{flex:1;border:0;border-radius:12px;padding:13px;font-size:14.5px;font-weight:900;cursor:pointer}
+.b-pri{background:var(--mint);color:#fff}
+.b-sec{background:#eef2f0;color:#3c5a4e}
+.b-del{background:#fdeceb;color:var(--out)}
+.hint{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.6}
+.err{color:var(--out);font-size:12.5px;font-weight:700;margin-top:8px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">샘플 모임 회비 장부 <small>시안 A · 월별 장부 리스트</small></div>
+  <button class="chip" id="adminBtn" data-act="admin">관리자</button>
+</header>
+
+<div class="wrap" id="app">
+  <div id="conn" class="empty">불러오는 중…</div>
+</div>
+
+<section class="fab" id="fab" hidden><button data-act="new">＋ 거래 추가</button></section>
+
+<footer>
+  <div id="foot"></div>
+  <div>샘플 데이터입니다 · 실제 회원 정보가 아닙니다</div>
+  <div style="margin-top:6px">다른 시안 보기 → <a href="../b/">시안 B · 회원별 납부 대시보드</a></div>
+</footer>
+
+<div class="sw" id="sw"><div class="bg" data-act="close"></div><div class="sh" id="swb"></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+<script>
+"use strict";
+/* =========================================================
+   회비 출납 관리 — 시안 A (월별 장부 리스트형) · 데모
+   데이터: Firebase RTDB board/fee (게시판 프로젝트의 새 경로, 기존 데이터와 분리)
+   ========================================================= */
+var FBCFG = {
+  apiKey: "AIzaSyDl9QEY_NSwR4CB4ln71m9vfbF9pbbN7uI",
+  authDomain: "grandfirst-board.firebaseapp.com",
+  databaseURL: "https://grandfirst-board-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "grandfirst-board",
+  appId: "1:411291957122:web:7d1f75d58719c447aa019b"
+};
+var ROOT = "board/fee";
+var SALT = "fee-demo|";
+var PW_HASH = "15f26dd61cd2f3aa55fe3dadd61e13ec0e290d09a8a02c54b697a9418aa6415b";
+var AKEY = "fee.adminA";
+
+var DATA = { members:{}, txs:{}, settings:{} };
+var IS_ADMIN = false;
+var SEL = "";              /* 선택한 달 YYYY-MM */
+var OPEN_DUES = {};        /* 회비 묶음 펼침 상태 */
+var READY = false;
+
+function p2(n){ return (n<10?"0":"")+n; }
+function todayStr(){ var d=new Date(); return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate()); }
+function curMonth(){ return todayStr().slice(0,7); }
+function won(n){ n=Math.round(+n||0); return (n<0?"−":"")+Math.abs(n).toLocaleString("ko-KR"); }
+function wonS(n){ n=Math.round(+n||0); return (n>0?"+":n<0?"−":"")+Math.abs(n).toLocaleString("ko-KR"); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]; }); }
+function maskName(n){
+  n = String(n||"");
+  if(!n) return "";
+  if(n.length<=1) return n;
+  if(n.length===2) return n[0]+"O";
+  return n[0]+"O".repeat(n.length-2)+n[n.length-1];
+}
+function monthLabel(m){ var a=m.split("-"); return a[0]+"년 "+(+a[1])+"월"; }
+function monthShort(m){ var a=m.split("-"); return (+a[1])+"월"; }
+
+/* ---------- 데이터 ---------- */
+function txArr(){
+  var out=[], t=DATA.txs||{};
+  for(var k in t){ if(!t[k]) continue; var v=t[k];
+    out.push({id:k, m:v.m||String(v.d||"").slice(0,7), d:v.d||"", t:v.t==="in"?"in":"out",
+              desc:v.desc||"", amt:Math.round(+v.amt||0), src:v.src||null});
+  }
+  return out;
+}
+function monthRows(){
+  var all=txArr(), set={};
+  for(var i=0;i<all.length;i++) if(all[i].m) set[all[i].m]=1;
+  set[curMonth()]=1;
+  var ms=Object.keys(set).sort();
+  var carry=0, rows=[];
+  for(var j=0;j<ms.length;j++){
+    var m=ms[j], inc=0, exp=0, n=0;
+    for(var i2=0;i2<all.length;i2++){ var x=all[i2]; if(x.m!==m) continue; n++;
+      if(x.t==="in") inc+=x.amt; else exp+=x.amt; }
+    var bal=carry+inc-exp;
+    rows.push({m:m, inc:inc, exp:exp, carry:carry, bal:bal, n:n});
+    carry=bal;
+  }
+  return rows;
+}
+function rowOf(m){ var r=monthRows(); for(var i=0;i<r.length;i++) if(r[i].m===m) return r[i]; return {m:m,inc:0,exp:0,carry:0,bal:0,n:0}; }
+function memberName(id){ var m=(DATA.members||{})[id]; return m ? (m.n||m.name||"") : ""; }
+function feeAmt(){ var s=DATA.settings||{}; return Math.round(+s.fee||20000); }
+
+/* ---------- 렌더 ---------- */
+function render(){
+  if(!READY) return;
+  if(!SEL) SEL = curMonth();
+  var rows = monthRows().slice().reverse();     /* 최근 달이 위 */
+  var r = rowOf(SEL);
+
+  var html = "";
+  if(IS_ADMIN){
+    html += '<div class="adminbar">관리자 모드 — 거래 입력·수정·삭제가 가능합니다'+
+            '<button class="x" data-act="logout">나가기</button></div>';
+  }
+  /* 상단 요약 */
+  html += '<div class="card sum">'+
+      '<span class="mon">'+esc(monthLabel(SEL))+'</span>'+
+      '<div class="bal"><span class="lab">이번 달 잔액</span><span class="num" style="margin-left:auto">'+won(r.bal)+' <small>원</small></span></div>'+
+      '<div class="row">'+
+        '<div class="b"><div class="k">수입</div><div class="v in">'+won(r.inc)+'</div></div>'+
+        '<div class="b"><div class="k">지출</div><div class="v out">'+won(r.exp)+'</div></div>'+
+      '</div>'+
+      '<div class="carry">지난달 이월 잔액 '+won(r.carry)+'원 · 이번 달 수입 '+won(r.inc)+' − 지출 '+won(r.exp)+' = 잔액 '+won(r.bal)+'원</div>'+
+    '</div>';
+
+  /* 월 목록 */
+  html += '<h2>월별 장부</h2>';
+  for(var i=0;i<rows.length;i++){
+    var x=rows[i];
+    html += '<div class="mrow'+(x.m===SEL?" on":"")+'" data-act="pick" data-m="'+x.m+'">'+
+      '<div class="ym">'+esc(monthLabel(x.m))+'<small>'+(x.m===curMonth()?"이번 달":"지난 장부")+'</small></div>'+
+      '<div class="mid">수입 <b>'+won(x.inc)+'</b><br>지출 <b>'+won(x.exp)+'</b></div>'+
+      '<div class="mb">'+won(x.bal)+'<small>잔액</small></div>'+
+    '</div>';
+  }
+
+  /* 장부 표 */
+  var items = ledgerItems(SEL);
+  html += '<div class="lhead"><b>'+esc(monthLabel(SEL))+' 거래 내역</b>'+
+          '<span class="cnt">'+items.count+'건</span></div>';
+  html += '<div class="card ledger">';
+  if(!items.rows.length){
+    html += '<div class="empty">이 달에 기록된 거래가 없습니다</div>';
+  } else {
+    for(var k=0;k<items.rows.length;k++){
+      html += items.rows[k];
+    }
+  }
+  html += '</div>';
+
+  document.getElementById("app").innerHTML = html;
+  document.getElementById("fab").hidden = !IS_ADMIN;
+  document.getElementById("foot").innerHTML =
+    '<span style="font-weight:800;color:#0b7f5f">'+(IS_ADMIN?"관리자 화면":"회원 조회 화면")+'</span>'+
+    ' · 회원 이름은 가운데 글자를 가려서 표시합니다';
+  document.getElementById("adminBtn").className = "chip"+(IS_ADMIN?" on":"");
+  document.getElementById("adminBtn").textContent = IS_ADMIN ? "관리자 ✓" : "관리자";
+}
+
+function ledgerItems(m){
+  var all = txArr().filter(function(x){ return x.m===m; });
+  var dues=[], rest=[];
+  for(var i=0;i<all.length;i++){
+    if(all[i].t==="in" && all[i].src) dues.push(all[i]);
+    else rest.push(all[i]);
+  }
+  var rows=[], count=all.length;
+  if(dues.length){
+    var sum=0, first=dues[0].d, uniq={};
+    for(var i2=0;i2<dues.length;i2++){ sum+=dues[i2].amt; if(dues[i2].d<first) first=dues[i2].d; uniq[dues[i2].src]=1; }
+    var open = !!OPEN_DUES[m];
+    rows.push('<div class="lrow tap grp" data-act="dues" data-m="'+m+'">'+
+        '<span class="l-date">'+esc(monthShort(m))+'</span>'+
+        '<span class="l-desc"><span class="tag in">수입</span>회비 납부 '+Object.keys(uniq).length+'명'+
+          '<span class="grpbadge">'+(open?"접기 ▲":"명단 보기 ▼")+'</span></span>'+
+        '<span class="l-amt in">'+wonS(sum)+'</span></div>');
+    if(open){
+      for(var i3=0;i3<dues.length;i3++){
+        var d=dues[i3], nm=memberName(d.src);
+        rows.push('<div class="lrow subrow'+(IS_ADMIN?" tap":"")+'"'+(IS_ADMIN?' data-act="edit" data-id="'+d.id+'"':"")+'>'+
+          '<span class="l-date">'+esc(String(d.d).slice(5))+'</span>'+
+          '<span class="l-desc">'+(IS_ADMIN?esc(nm):esc(maskName(nm)))+' 회비</span>'+
+          '<span class="l-amt in">'+wonS(d.amt)+'</span></div>');
+      }
+    }
+  }
+  rest.sort(function(a,b){ return a.d<b.d?-1:a.d>b.d?1:(a.t==="in"?-1:1); });
+  for(var i4=0;i4<rest.length;i4++){
+    var t=rest[i4];
+    rows.push('<div class="lrow'+(IS_ADMIN?" tap":"")+'"'+(IS_ADMIN?' data-act="edit" data-id="'+t.id+'"':"")+'>'+
+      '<span class="l-date">'+esc(String(t.d).slice(5))+'</span>'+
+      '<span class="l-desc"><span class="tag '+(t.t==="in"?"in":"out")+'">'+(t.t==="in"?"수입":"지출")+'</span>'+esc(t.desc)+'</span>'+
+      '<span class="l-amt '+(t.t==="in"?"in":"out")+'">'+wonS(t.t==="in"?t.amt:-t.amt)+'</span></div>');
+  }
+  return {rows:rows, count:count};
+}
+
+/* ---------- 시트 ---------- */
+function openSheet(html){ var sw=document.getElementById("sw"); document.getElementById("swb").innerHTML=html; sw.classList.add("open"); document.body.style.overflow="hidden"; }
+function closeSheet(){ var sw=document.getElementById("sw"); sw.classList.remove("open"); document.body.style.overflow=""; }
+
+function askAdmin(){
+  openSheet('<div class="grab"></div><h3>관리자 인증</h3>'+
+    '<div class="sub">입력·수정·삭제는 정해진 관리자만 할 수 있습니다. 관리자 암호를 입력하세요.</div>'+
+    '<label class="f">관리자 암호</label>'+
+    '<input class="f" type="password" id="pw" autocomplete="current-password" placeholder="암호">'+
+    '<div class="err" id="pwerr" hidden>암호가 맞지 않습니다</div>'+
+    '<div class="btns"><button class="b-sec" data-act="close">취소</button><button class="b-pri" data-act="pwok">확인</button></div>');
+  setTimeout(function(){ var el=document.getElementById("pw"); if(el) el.focus(); }, 60);
+}
+function openTxSheet(id){
+  var isNew = !id;
+  var t = null;
+  if(!isNew){ var arr=txArr(); for(var i=0;i<arr.length;i++) if(arr[i].id===id) t=arr[i]; }
+  if(!isNew && !t) return;
+  var d = t ? t.d : (SEL===curMonth() ? todayStr() : SEL+"-01");
+  var ty = t ? t.t : "out";
+  var desc = t ? t.desc : "";
+  var amt = t ? t.amt : "";
+  openSheet('<div class="grab"></div><h3>'+(isNew?"거래 추가":"거래 수정")+'</h3>'+
+    '<div class="sub">'+(isNew?"수입(회비 등) 또는 지출을 기록합니다.":"내용을 고치거나 삭제할 수 있습니다.")+'</div>'+
+    '<label class="f">날짜</label><input class="f" type="date" id="f-d" value="'+esc(d)+'">'+
+    '<label class="f">구분</label><select class="f" id="f-t">'+
+      '<option value="in"'+(ty==="in"?" selected":"")+'>수입</option>'+
+      '<option value="out"'+(ty==="out"?" selected":"")+'>지출</option></select>'+
+    '<label class="f">내용</label><input class="f" type="text" id="f-desc" value="'+esc(desc)+'" placeholder="예) 정기모임 식대">'+
+    '<label class="f">금액 (원)</label><input class="f" type="number" id="f-amt" inputmode="numeric" value="'+esc(amt)+'" placeholder="예) 240000">'+
+    '<div class="err" id="f-err" hidden></div>'+
+    '<div class="btns">'+
+      (isNew?"":'<button class="b-del" data-act="del" data-id="'+esc(id)+'">삭제</button>')+
+      '<button class="b-sec" data-act="close">취소</button>'+
+      '<button class="b-pri" data-act="save" data-id="'+esc(id||"")+'">저장</button></div>');
+}
+
+/* ---------- 저장 ---------- */
+function saveTx(id){
+  var dEl=document.getElementById("f-d"), tEl=document.getElementById("f-t"),
+      descEl=document.getElementById("f-desc"), amtEl=document.getElementById("f-amt"), errEl=document.getElementById("f-err");
+  var d=dEl.value, ty=tEl.value, desc=(descEl.value||"").trim(), amt=Math.round(+amtEl.value||0);
+  if(!d){ errEl.textContent="날짜를 입력하세요"; errEl.hidden=false; return; }
+  if(!desc){ errEl.textContent="내용을 입력하세요"; errEl.hidden=false; return; }
+  if(!(amt>0)){ errEl.textContent="금액을 1원 이상 입력하세요"; errEl.hidden=false; return; }
+  var nid = id || ("tx_"+Date.now().toString(36)+Math.random().toString(36).slice(2,5));
+  var obj = {m:d.slice(0,7), d:d, t:ty, desc:desc, amt:amt};
+  if(id){ /* 기존 회원 연결(회비) 정보는 유지 */ var arr=txArr(); for(var i=0;i<arr.length;i++) if(arr[i].id===id && arr[i].src) obj.src=arr[i].src; }
+  obj.ts = Date.now();
+  firebase.database().ref(ROOT+"/txs/"+nid).set(obj).then(function(){
+    SEL = d.slice(0,7); closeSheet(); toast("저장했습니다");
+  }).catch(function(e){ errEl.textContent="저장 실패: "+e.message; errEl.hidden=false; });
+}
+function deleteTx(id){
+  if(!confirm("이 거래를 삭제할까요?")) return;
+  firebase.database().ref(ROOT+"/txs/"+id).remove().then(function(){ closeSheet(); toast("삭제했습니다"); })
+    .catch(function(e){ alert("삭제 실패: "+e.message); });
+}
+function toast(msg){
+  var el=document.createElement("div");
+  el.textContent=msg;
+  el.style.cssText="position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#132a22;color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:800;z-index:99;box-shadow:0 6px 20px rgba(0,0,0,.25)";
+  document.body.appendChild(el);
+  setTimeout(function(){ el.style.transition="opacity .3s"; el.style.opacity="0"; },1400);
+  setTimeout(function(){ el.remove(); },1750);
+}
+
+/* ---------- 이벤트 ---------- */
+document.addEventListener("click", function(ev){
+  var el = ev.target.closest ? ev.target.closest("[data-act]") : null;
+  if(!el) return;
+  var act = el.getAttribute("data-act");
+  if(act==="pick"){ SEL = el.getAttribute("data-m"); render(); window.scrollTo({top:0,behavior:"smooth"}); }
+  else if(act==="dues"){ var m=el.getAttribute("data-m"); OPEN_DUES[m]=!OPEN_DUES[m]; render(); }
+  else if(act==="admin"){
+    if(IS_ADMIN){ IS_ADMIN=false; sessionStorage.removeItem(AKEY); render(); }
+    else askAdmin();
+  }
+  else if(act==="logout"){ IS_ADMIN=false; sessionStorage.removeItem(AKEY); render(); }
+  else if(act==="pwok"){ checkAdmin(); }
+  else if(act==="new"){ openTxSheet(null); }
+  else if(act==="edit"){ openTxSheet(el.getAttribute("data-id")); }
+  else if(act==="save"){ saveTx(el.getAttribute("data-id")||null); }
+  else if(act==="del"){ deleteTx(el.getAttribute("data-id")); }
+  else if(act==="close"){ closeSheet(); }
+});
+document.addEventListener("keydown", function(e){
+  if(e.key==="Enter" && document.getElementById("pw") && document.getElementById("sw").classList.contains("open")){ checkAdmin(); }
+  if(e.key==="Escape") closeSheet();
+});
+function checkAdmin(){
+  var pwEl=document.getElementById("pw"); if(!pwEl) return;
+  var pw=pwEl.value||"";
+  sha256(SALT+pw).then(function(h){
+    if(h===PW_HASH){
+      IS_ADMIN=true; sessionStorage.setItem(AKEY,"1"); closeSheet(); render(); toast("관리자 모드입니다");
+    } else {
+      var e=document.getElementById("pwerr"); if(e) e.hidden=false; pwEl.value="";
+    }
+  });
+}
+function sha256(s){
+  return crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)).then(function(b){
+    return Array.prototype.map.call(new Uint8Array(b), function(x){ return ("0"+x.toString(16)).slice(-2); }).join("");
+  });
+}
+
+/* ---------- 시작 ---------- */
+(function boot(){
+  IS_ADMIN = sessionStorage.getItem(AKEY)==="1";
+  try{ firebase.initializeApp(FBCFG); }catch(e){}
+  var ref = firebase.database().ref(ROOT);
+  ref.on("value", function(s){
+    DATA = s.val() || {}; if(!DATA.members) DATA.members={}; if(!DATA.txs) DATA.txs={};
+    READY = true; render();
+  }, function(err){
+    document.getElementById("app").innerHTML = '<div class="card"><b>데이터를 불러오지 못했습니다</b><div class="hint">'+esc(err.message)+'</div></div>';
+  });
+})();
+</script>
+</body>
+</html>
