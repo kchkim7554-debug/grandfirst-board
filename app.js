@@ -2914,8 +2914,9 @@ var App = (function () {
   function addDays(s, n) { var d = new Date(toUTC(s)); d.setUTCDate(d.getUTCDate() + n); return ymdUTC(d); }
 
   /* 화면 상태 (탭 · 정렬 · 조회 기간 · 담당 · 펼친 날짜 · 고른 주)
-     2026-12-02 개편 — 탭이 셋으로 늘었다: list(일일알림) · weekly(주간알림) · query(선택조회) */
-  var AZ = { tab: "list", sort: "desc", from: "", to: "", shift: "all", open: "", week: "" };
+     2026-12-02 개편 — 탭이 셋으로 늘었다: list(일일알림) · weekly(주간알림) · query(선택조회)
+     · rangeSet — 사용자가 기간을 직접 고른 적이 있는지. false 면 기록이 있는 첫달~끝달을 따른다. */
+  var AZ = { tab: "list", sort: "desc", from: "", to: "", shift: "all", open: "", week: "", rangeSet: false };
 
   function alertItems(a) {
     if (!a || !a.items) return [];
@@ -2971,12 +2972,19 @@ var App = (function () {
     });
     return { lo: lo, hi: hi };
   }
-  /* 조회 기간 기본값 = 기록이 있는 첫 년월 ~ 마지막 년월 */
+  /* 조회 기간 기본값 = 기록이 있는 첫 년월 ~ 마지막 년월
+     2026-12-02 — 앱을 열자마자 알림 화면을 그리면 기록을 읽기 전이라 기간이 이번 달로 굳어
+     지난달 기록이 아예 사라져 보였다(‘전체 1일’). 사용자가 기간을 고르기 전에는
+     기록이 들어오는 대로 기간도 같이 넓힌다. */
   function alertEnsureRange() {
     var b = alertMonthBounds();
     var now = (TODAY || todayStr()).slice(0, 7);
-    if (!AZ.from) AZ.from = b.lo || now;
-    if (!AZ.to) AZ.to = b.hi || now;
+    if (!AZ.rangeSet) {
+      AZ.from = b.lo || now;
+      AZ.to = b.hi || now;
+    }
+    if (!AZ.from) AZ.from = now;
+    if (!AZ.to) AZ.to = now;
     if (AZ.to < AZ.from) AZ.to = AZ.from;
   }
   function alertHit(a) {
@@ -5446,11 +5454,11 @@ var App = (function () {
         AZ.open = "";
         render();
       }
-      else if (act === "alert-query") { render(); }
+      else if (act === "alert-query") { AZ.rangeSet = true; render(); }
       else if (act === "wk-open") { openWeeklySheet(weeklyByKey(el.dataset.wk)); }
       else if (act === "wk-week") { AZ.week = el.dataset.v || ""; render(); }
       else if (act === "alert-range-reset") {
-        AZ.from = ""; AZ.to = ""; AZ.shift = "all"; AZ.open = "";
+        AZ.from = ""; AZ.to = ""; AZ.shift = "all"; AZ.open = ""; AZ.rangeSet = false;
         render();
       }
       else if (act === "alert-copy") { copyAlertItem(el.dataset.date, Number(el.dataset.i)); }
@@ -5630,12 +5638,14 @@ var App = (function () {
       if (e.target.id === "alertFromM") {
         AZ.from = (e.target.value || "").slice(0, 7);
         if (AZ.to && AZ.to < AZ.from) AZ.to = AZ.from;
+        AZ.rangeSet = true;
         AZ.open = "";
         return;
       }
       if (e.target.id === "alertToM") {
         AZ.to = (e.target.value || "").slice(0, 7);
         if (AZ.from && AZ.to < AZ.from) AZ.from = AZ.to;
+        AZ.rangeSet = true;
         AZ.open = "";
         return;
       }

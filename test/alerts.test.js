@@ -55,7 +55,7 @@ var FIX = {
 
 function reset(ui) {
   A.set(clone(FIX));
-  A.setUi({ tab: "list", sort: "desc", from: "", to: "", shift: "all", open: "" });
+  A.setUi({ tab: "list", sort: "desc", from: "", to: "", shift: "all", open: "", week: "", rangeSet: false });
   A.setUi(ui || {});
   return A.rows();
 }
@@ -155,7 +155,7 @@ console.log("\n[3-2] 상세 화면 순서 — 게시물 주요 일정이 먼저"
     { title: "승강기 정기 점검", time: "10:00~16:00", detail: "동별 순차 점검(101~121동)", noticeId: "R01" },
     "입주민 의견서 마감 18시"
   ];
-  A.set(withEv); A.setUi({ tab: "list", sort: "desc", from: "", to: "", shift: "all", open: "" });
+  A.set(withEv); A.setUi({ tab: "list", sort: "desc", from: "", to: "", shift: "all", open: "", week: "", rangeSet: false });
   var de = A.screen("2026-11-20");
   ok("일정 카드 2장", (de.match(/class="ev"/g) || []).length === 2, String((de.match(/class="ev"/g) || []).length));
   ok("일정 시간·제목·내용", has(de, "10:00~16:00") && has(de, "승강기 정기 점검") && has(de, "동별 순차 점검"));
@@ -223,14 +223,27 @@ console.log("\n[4] [선택조회] — 기간·담당 필터");
   reset({ tab: "query", shift: "A" });
   eq("담당 A조만", A.rows().map(function (a) { return a.date; }), ["2026-11-21", "2026-11-19"]);
 
-  reset({ tab: "query", from: "2026-11", to: "2026-11" });
+  reset({ tab: "query", from: "2026-11", to: "2026-11", rangeSet: true });
   eq("2026-11 기간", A.rows().length, 3);
-  reset({ tab: "query", from: "2026-12", to: "2026-12" });
+  reset({ tab: "query", from: "2026-12", to: "2026-12", rangeSet: true });
   eq("기록 없는 기간", A.rows().length, 0);
   ok("결과 없음 안내", has(A.table(A.rows()), "조건에 맞는 알림이 없습니다"));
 
   reset({ tab: "query" });
   eq("요약 문구 (일수·건수)", A.body().match(/([0-9]+일<\/b> · <b>[0-9]+건)/) ? true : false, true);
+
+  /* 2026-12-02 — 앱을 열자마자 알림 화면을 그리면 기록을 읽기 전이라 기간이 이번 달로 굳어
+     지난달 기록이 사라져 보였다. 사용자가 기간을 고르기 전에는 기록이 들어오는 대로 넓힌다. */
+  A.set({});
+  A.setUi({ tab: "query", from: "", to: "", rangeSet: false });
+  A.rows();                                        // 기록 없이 한 번 그린다
+  A.set(clone(FIX));                               // 그 뒤에 2026-11 기록이 도착
+  eq("늦게 온 지난달 기록도 목록에 들어온다", A.rows().map(function (a) { return a.date; }),
+    ["2026-11-21", "2026-11-20", "2026-11-19"]);
+  eq("기간도 기록 전체로 넓어진다", A.ui().from + "~" + A.ui().to, "2026-11~2026-11");
+  A.setUi({ rangeSet: true, from: "2026-12", to: "2026-12" });
+  eq("사용자가 고른 기간은 그대로 지킨다", A.rows().length, 0);
+  A.setUi({ tab: "list", from: "", to: "", rangeSet: false });
 }
 
 /* ---------- 5. Firebase 응답 모양 호환 ---------- */
@@ -239,7 +252,7 @@ console.log("\n[5] Firebase 응답 모양 호환");
   var asObj = clone(FIX);
   asObj["2026-11-20"].items = { 0: asObj["2026-11-20"].items[0], 1: asObj["2026-11-20"].items[1] };
   A.set(asObj);
-  A.setUi({ tab: "list", sort: "desc", from: "", to: "", shift: "all", open: "" });
+  A.setUi({ tab: "list", sort: "desc", from: "", to: "", shift: "all", open: "", week: "", rangeSet: false });
   eq("items 가 객체(0,1 키)여도 2건", (A.detail("2026-11-20").match(/class="acard"/g) || []).length, 2);
   var sparse = clone(FIX);
   sparse["2026-11-20"].shift = "B";              // 조 없이 저장된 기록
