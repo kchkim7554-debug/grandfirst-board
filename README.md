@@ -297,7 +297,7 @@ board/
 - `make_removal_card.py` — 안내 문구 + 체크 배치도 + 게시물 사진을 한 장의 공지 카드로 합성
 - `seed_firebase.py` — `notices_real.json`을 Firebase `/board/notices.json`으로 PUT 하는 스크립트(설정 `config`는 보존)
 - `test/order.test.js` · `test/stats.test.js` · `test/alerts.test.js` · `test/weekly.test.js` · `test/create.test.js` · `test/deploy.test.js` · `test/ocr.test.js` · `test/portal.test.js` · `test/welcome.test.js` · `test/admin.test.js` · `test/sandbox.test.js` · `test/pwa.test.js` · `test/scrolllock.test.js` · `test/run_quickjs.py` —
-  겹침 순번 45 · 통계 66 · 일일 알림 73 · 주간일정 100 · 생성·이동 88 · 게시·제거 배포 72 · 사진 제목 OCR 49 · 첫 화면 46 · 첫 진입 팝업 24 · 관리자 권한 32 · 카피본 환경 6 · 설치·업데이트 41 · 스크롤 잠금 40 = **682개** 검증(실 DB 미사용)
+  겹침 순번 45 · 통계 66 · 일일 알림 76 · 주간일정 100 · 생성·이동 88 · 게시·제거 배포 72 · 사진 제목 OCR 49 · 첫 화면 46 · 첫 진입 팝업 24 · 관리자 권한 32 · 카피본 환경 6 · 설치·업데이트 41 · 스크롤 잠금 40 = **685개** 검증(실 DB 미사용)
   + `index.html` 껍데기(상단바·상단바 파랑·절반 높이·Admin 칩·⚙ 설정·5탭바·배지·세로 간격·캐시 버전·PWA 서비스 워커·매니페스트 테마색·설치/업데이트 배너·버전 일치) 73개
   + 카피본(🧪 배너·`<base>` 공용 에셋·`board/sandbox`·자동 Admin·원본 동기·닉네임 잔존·복사 링크 주소) 21개
 - `sandbox/index.html` — 🧪 테스트용 카피본 화면(생성물, 손으로 고치지 않음) · `sandbox/env.js` — 카피본 DB·권한 설정
