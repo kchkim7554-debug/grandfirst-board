@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /* 주간일정 알림(board/weekly_schedule) 검증 — 실 DB에 쓰지 않고 순수 로직만 돌린다.
-   2026-11-29 개편 반영: 큰 카드 → 「일일 알림」 표의 맨 위 한 줄 + 누르면 바텀시트.
+   2026-12-02 개편 반영: 알림 탭 3분할(일일알림 · 주간알림 · 선택조회).
+   주간일정은 일일알림 표에서 빠져 「주간알림」 탭의 카드(.wkcard)로 옮겨졌고,
+   카드를 누르면 예전과 같은 상세 바텀시트가 열린다.
    실행: python3 test/run_quickjs.py   또는   node test/weekly.test.js  (board/ 폴더에서) */
 "use strict";
 (function () {
@@ -61,8 +63,9 @@ function reset(today, ui) {
   W.set(clone(WEEK));
   A.set(clone(FIX));
   B.setToday(today || "2026-12-02");
-  A.setUi(ui || { tab: "list", sort: "desc", from: "", to: "", shift: "all", open: "" });
-  return W.row();
+  A.setUi({ tab: "list", sort: "desc", from: "", to: "", shift: "all", open: "", week: "" });
+  A.setUi(ui || {});
+  return W.tab();
 }
 
 /* ---------- 1. Firebase 응답 정규화 ---------- */
@@ -70,7 +73,7 @@ console.log("\n[1] Firebase 응답 → 주 단위 배열");
 {
   W.set({});
   eq("빈 값은 빈 배열", W.state().length, 0);
-  eq("주간일정이 없으면 목록 줄도 없다", W.row(), "");
+  ok("주간일정이 없으면 안내 상자", has(W.tab(), "empty-box") && has(W.tab(), "아직 올라온 주간일정이 없습니다"));
 
   reset("2026-12-02");
   eq("주 1건", W.state().length, 1);
@@ -109,6 +112,14 @@ console.log("\n[2] 지금 보여 줄 한 주 고르기");
   eq("지난 주 안(11/26)이면 지난 주", W.current("2026-11-26").start, "2026-11-23");
   eq("이번 주 안(12/02)이면 이번 주", W.current("2026-12-02").start, "2026-11-30");
   eq("두 주 사이로 지나면 이번 주", W.current("2026-12-20").start, "2026-11-30");
+
+  /* 주 칩으로 고른 주가 이번 주보다 우선한다 */
+  A.setUi({ week: "2026-11-23" });
+  eq("고른 주가 있으면 그 주", W.pick().start, "2026-11-23");
+  A.setUi({ week: "1999-01-01" });
+  eq("없는 주 키는 이번 주로 되돌린다", W.pick().start, "2026-11-30");
+  A.setUi({ week: "" });
+  eq("키 → 주 찾기", W.byKey("2026-11-23").start, "2026-11-23");
 }
 
 /* ---------- 3. 달력 아이콘 — 숫자 없는 SVG ---------- */
@@ -119,34 +130,54 @@ console.log("\n[3] 달력 아이콘 — 17 같은 숫자가 없어야 한다");
   ok("숫자 글자(<text>) 없음 — 안드로이드 📅 의 「17」 대체", !has(ico, "<text") && !/[0-9]/.test(ico.replace(/<[^>]*>/g, "")));
   ok("이모지 📅 · 🗓️ 를 쓰지 않는다", !has(ico, "📅") && !has(ico, "🗓"));
   ok("달력 모양(고리 2개 + 칸 점 5개)", cnt(ico, "<circle") === 5 && has(ico, "stroke-linecap"));
-  var row = reset("2026-12-02");
-  ok("목록 줄도 같은 SVG 아이콘", has(row, W.icon()) && !has(row, "<text"));
+  var tab = reset("2026-12-02");
+  ok("주간알림 카드도 같은 SVG 아이콘", has(tab, W.icon()) && !has(tab, "<text"));
   ok("시트 본문에도 이모지 없음", !has(W.sheet(), "📅"));
 }
 
-/* ---------- 4. 목록 한 줄 — 구분·기간·내용·건수 ---------- */
-console.log("\n[4] 「일일 알림」 맨 위 한 줄");
+/* ---------- 4. 「주간알림」 탭 카드 — 기간·건수·일정 ---------- */
+console.log("\n[4] 「주간알림」 탭 카드");
 {
-  var row = reset("2026-12-02");
-  ok("주간일정 줄 하나", cnt(row, 'class="atr wkrow"') === 1, row.slice(0, 120));
-  ok("누르면 wk-open (시트)", has(row, 'data-act="wk-open"') && has(row, 'role="button"') && has(row, 'tabindex="0"'));
-  ok("구분 칸 — 주간일정", has(row, 'class="wkrow-t"') && has(row, "주간일정"));
-  ok("기간 배지 11/30~12/06", has(row, 'class="wkrow-r">11/30~12/06<'));
-  ok("내용 — 첫 일정 + 외 2건", has(row, ">2026 소방시설 종합점검 외 2건<"));
-  ok("건수 3건", has(row, ">3건<"));
-  ok("이번 주 표시", has(row, 'class="wkrow-tag">이번 주<'));
-  ok("오른쪽 화살표", has(row, 'class="ac ago"'));
-  ok("날짜·담당 자리에 07시 담당자를 흉내 내지 않는다", row.indexOf("A조") < 0 && row.indexOf("12/02") < 0);
+  var tab = reset("2026-12-02");
+  ok("카드 한 장", cnt(tab, 'class="wkcard"') === 1, tab.slice(0, 120));
+  ok("누르면 wk-open (시트)", has(tab, 'data-act="wk-open"') && has(tab, 'role="button"') && has(tab, 'tabindex="0"'));
+  ok("카드에 그 주 키를 실어 보낸다", has(tab, 'data-wk="2026-11-30"'));
+  ok("구분 — 숫자 없는 달력 아이콘 + 주간일정", has(tab, 'class="wkrow-t"') && has(tab, "주간일정"));
+  ok("기간 11/30~12/06", has(tab, 'class="wkcard-r">11/30~12/06 · 일정 <b>3건</b>'));
+  ok("건수 3건", has(tab, "일정 <b>3건</b>"));
+  ok("이번 주 표시", has(tab, 'class="wkrow-tag">이번 주<'));
+  ok("일정 제목 3개", has(tab, "2026 소방시설 종합점검") && has(tab, "게스트하우스 중문 설치 전자투표") && has(tab, "동파 예방 방화셔터"));
+  ok("번호 1·2·3", has(tab, 'class="wk-no">1<') && has(tab, 'class="wk-no">2<') && has(tab, 'class="wk-no">3<'));
+  ok("시간 배지", has(tab, 'class="wkcard-lg">09:00~15:30<') && has(tab, 'class="wkcard-lg">12/01 ~ 02/28<'));
+  ok("눌러서 보기 안내", has(tab, "눌러서 날짜·시간·동별 대상까지 보기"));
+  ok("날짜·담당자를 흉내 내지 않는다", tab.indexOf("A조") < 0 && tab.indexOf("12/02 (수)") < 0);
 
-  /* 일정이 하나뿐이면 「외 0건」을 붙이지 않는다 */
-  var one = { "2026-11-30": { start: "2026-11-30", end: "2026-12-06", items: [{ title: "소방 점검" }] } };
-  W.set(one);
-  ok("일정 1건이면 제목만", has(W.row(), ">소방 점검<") && !has(W.row(), "외 0건"));
+  /* 일정이 하나뿐이면 그 제목만 */
+  W.set({ "2026-11-30": { start: "2026-11-30", end: "2026-12-06", items: [{ title: "소방 점검" }] } });
+  ok("일정 1건 카드", has(W.tab(), "소방 점검") && has(W.tab(), "일정 <b>1건</b>"));
 
-  var empty = { "2026-11-30": { title: "주간일정 알림", start: "2026-11-30", end: "2026-12-06", items: [] } };
-  W.set(empty);
-  var er = W.row();
-  ok("일정이 없는 주도 줄은 남는다", has(er, "이번 주에 등록된 일정이 없습니다") && has(er, ">-<"));
+  /* 일정이 없는 주도 카드는 남는다 */
+  W.set({ "2026-11-30": { title: "주간일정 알림", start: "2026-11-30", end: "2026-12-06", items: [] } });
+  ok("일정이 없는 주", has(W.tab(), "이번 주에 등록된 일정이 없습니다") && has(W.tab(), "일정 <b>0건</b>"));
+
+  /* 주가 둘 이상이면 주 칩 */
+  var two = clone(WEEK);
+  two["2026-11-23"] = { start: "2026-11-23", end: "2026-11-29", items: [{ title: "지난 주 점검" }] };
+  W.set(two);
+  var ch = W.chips(W.pick());
+  ok("주 칩 두 개", cnt(ch, 'class="wkweek[ "]') === 2, ch);
+  ok("칩에 기간·주 표시", has(ch, "11/30~12/06") && has(ch, "11/23~11/29") && has(ch, "지난 주"));
+  ok("이번 주 칩이 켜져 있다", has(ch, 'data-v="2026-11-30" role="tab" aria-selected="true"'));
+  ok("칩을 누르면 wk-week", has(ch, 'data-act="wk-week"'));
+  A.setUi({ week: "2026-11-23" });
+  var oldTab = W.tab();
+  ok("고른 주 카드로 바뀐다", has(oldTab, "지난 주 점검") && has(oldTab, 'data-wk="2026-11-23"') && has(oldTab, "11/23~11/29"));
+  ok("고른 주 칩이 켜진다", has(oldTab, 'data-v="2026-11-23" role="tab" aria-selected="true"'));
+  A.setUi({ week: "" });
+
+  /* 주가 하나뿐이면 칩 없음 */
+  reset("2026-12-02");
+  ok("한 주뿐이면 주 칩 없음", !has(A.body(), 'class="wkweek'));
 }
 
 /* ---------- 5. 시트 본문 — 1·2·3번 일정 ---------- */
@@ -201,6 +232,22 @@ console.log("\n[6] 시트 열기 (openSheet)");
     document.getElementById = oldGet;
     globalThis.requestAnimationFrame = oldRaf;
   }
+
+  /* 카드가 실어 보낸 주(지난 주)를 그대로 연다 */
+  var two = clone(WEEK);
+  two["2026-11-23"] = { start: "2026-11-23", end: "2026-11-29", items: [{ title: "지난 주 점검" }] };
+  W.set(two);
+  var root3 = { innerHTML: "", querySelector: function () { return null; } };
+  document.getElementById = function (id) { return id === "overlayRoot" ? root3 : null; };
+  globalThis.requestAnimationFrame = function (f) { f(); };
+  try {
+    W.open(W.byKey("2026-11-23"));
+    ok("고른 주의 상세가 열린다", has(root3.innerHTML, "11/23 (월) ~ 11/29 (일)") && has(root3.innerHTML, "지난 주 점검"));
+  } finally {
+    document.getElementById = oldGet;
+    globalThis.requestAnimationFrame = oldRaf;
+  }
+
   /* 주간일정이 없으면 눌러도 아무 일도 없다 */
   W.set({});
   var root2 = { innerHTML: "x", querySelector: function () { return null; } };
@@ -215,46 +262,62 @@ console.log("\n[6] 시트 열기 (openSheet)");
   }
 }
 
-/* ---------- 7. 알림 탭 배치 — 표의 첫 줄 ---------- */
-console.log("\n[7] 알림 탭 — 주간일정 줄이 표 맨 위");
+/* ---------- 7. 탭 3분할 — 일일알림 · 주간알림 · 선택조회 ---------- */
+console.log("\n[7] 알림 탭 3분할");
 {
-  A.set({});
   reset("2026-12-02");
-  var body = A.body();
-  ok("[알림] 탭 — 주간일정 줄이 있다", has(body, 'class="atr wkrow"'));
-  ok("큰 카드는 없어졌다", !has(body, "weeklyCard") && !has(body, "wkcard"));
-  ok("표 안에서 첫 줄", body.indexOf('class="atr wkrow"') > body.indexOf("<tbody>") &&
-    body.indexOf('class="atr wkrow"') < body.indexOf('data-act="alert-open"'));
-  ok("바로 아래에 날짜 줄", body.indexOf("wkrow") < body.indexOf("2026.12.02"));
-  ok("건수 줄(전체 …)도 그대로", has(body, 'class="srow"') && has(body, "2일"));
+  var screen = A.screen();
+  ok("서브탭 3개 — 일일알림 · 주간알림 · 선택조회",
+    has(screen, ">일일알림<") && has(screen, ">주간알림<") && has(screen, ">선택조회<"), screen.slice(0, 260));
+  ok("3칸 서브탭 모양(seg-tabs three)", has(screen, 'class="seg-tabs three"'));
+  ok("탭 순서 — 일일알림 → 주간알림 → 선택조회",
+    screen.indexOf(">일일알림<") < screen.indexOf(">주간알림<") &&
+    screen.indexOf(">주간알림<") < screen.indexOf(">선택조회<"));
+  ok("기본은 일일알림 탭", has(screen, 'data-v="list" role="tab" aria-selected="true">일일알림<'));
+  ok("옛 2탭 이름(알림)은 사라졌다", !has(screen, 'data-v="list" role="tab" aria-selected="true">알림<'));
 
-  /* 정렬을 바꿔도 주간일정 줄은 맨 위 */
-  A.setUi({ sort: "asc" });
-  var asc = A.body();
-  ok("오래된순에서도 첫 줄", asc.indexOf("wkrow") < asc.indexOf("2026.12.01") &&
-    asc.indexOf('class="atr wkrow"') < asc.indexOf('data-act="alert-open"'));
-  ok("오래된순 정렬은 그대로 동작(12/01 이 먼저)", asc.indexOf("2026.12.01") < asc.indexOf("2026.12.02"));
-  A.setUi({ sort: "desc" });
+  /* 일일알림 탭 — 날짜별 제거 알림만, 주간일정 없음 */
+  var daily = A.body();
+  ok("[일일알림] 주간일정 카드가 없다", !has(daily, "wkcard") && !has(daily, "주간일정") && !has(daily, "wkrow"));
+  ok("[일일알림] 날짜 줄은 그대로", has(daily, 'data-act="alert-open"') && has(daily, "2026.12.02"));
+  ok("[일일알림] 표 머리는 날짜부터", has(daily, "<th>년월일</th>") && has(daily, "제거건수"));
+  ok("[일일알림] 첫 줄이 날짜 줄", daily.indexOf("<tbody>") < daily.indexOf('data-act="alert-open"') &&
+    daily.indexOf("2026.12.02") < daily.indexOf("2026.12.01"));
+  ok("[일일알림] 정렬 버튼은 그대로", has(daily, 'data-act="alert-sort"') && has(daily, "최신순"));
 
-  /* 기록이 아직 없어도 주간일정 줄은 보인다 */
-  A.set({});
-  var noRec = A.body();
-  ok("07시 기록이 없어도 주간일정 줄은 그대로", has(noRec, 'class="atr wkrow"') && has(noRec, "<table"));
-  ok("기록 없음 안내도 함께", has(noRec, "아직 07시 알림 기록이 없습니다"));
+  /* 주간알림 탭 — 주간일정 카드만, 날짜 표 없음 */
+  A.setUi({ tab: "weekly" });
+  var wk = A.body();
+  ok("[주간알림] 주간일정 카드", has(wk, 'class="wkcard"') && has(wk, "2026 소방시설 종합점검"));
+  ok("[주간알림] 날짜별 제거 알림 표는 없다", !has(wk, 'data-act="alert-open"') && !has(wk, "<th>년월일</th>"));
+  ok("[주간알림] 정렬 버튼도 없다", !has(wk, 'data-act="alert-sort"'));
+  var wscr = A.screen();
+  ok("주간알림 탭 제목", has(wscr, "<h2>주간일정 알림</h2>") && has(wscr, 'data-v="weekly" role="tab" aria-selected="true">주간알림<'));
+  ok("주간알림 탭 안내 문구", has(wscr, "카드를 누르면"));
 
-  /* 주간일정도 기록도 없으면 예전 안내 상자만 */
+  /* 주간일정이 없으면 안내 상자 */
   W.set({});
-  var bare = A.body();
-  ok("둘 다 없으면 안내 상자", has(bare, 'class="empty-box"') && !has(bare, "<table"));
+  ok("[주간알림] 기록이 없으면 안내", has(A.body(), "empty-box") && has(A.body(), "아직 올라온 주간일정이 없습니다"));
 
-  /* 선택조회 탭에는 끼어들지 않는다 */
-  A.set(clone(FIX));
-  reset("2026-12-02");
+  /* 선택조회 탭 — 예전 그대로, 주간일정 없음 */
+  W.set(clone(WEEK));
   A.setUi({ tab: "query" });
   var q = A.body();
-  ok("[선택조회] 탭에는 주간일정 줄이 없다", !has(q, "wkrow") && has(q, 'type="month"'));
+  ok("[선택조회] 기간·담당 조회는 그대로", has(q, 'type="month"') && has(q, ">A조<") && has(q, "[조회]".replace(/[\[\]]/g, "")));
+  ok("[선택조회] 주간일정 없음", !has(q, "wkcard") && !has(q, "주간일정"));
+  ok("[선택조회] 조회 결과 표", has(q, "조회 결과") && has(q, 'data-act="alert-open"'));
+
+  /* 탭을 돌아와도 각 탭 내용이 제자리 */
+  A.setUi({ tab: "weekly" });
+  ok("[주간알림] 다시 눌러도 카드", has(A.body(), 'class="wkcard"'));
   A.setUi({ tab: "list" });
-  ok("[알림] 탭으로 돌아오면 다시 맨 위", has(A.body(), 'class="atr wkrow"'));
+  ok("[일일알림] 다시 눌러도 날짜 표", has(A.body(), 'data-act="alert-open"') && !has(A.body(), "wkcard"));
+
+  /* 일일 기록이 아직 없어도 각 탭은 따로 산다 */
+  A.set({});
+  ok("[일일알림] 기록 없으면 안내 상자만", has(A.body(), "empty-box") && has(A.body(), "아직 07시 알림 기록이 없습니다"));
+  A.setUi({ tab: "weekly" });
+  ok("[주간알림] 일일 기록이 없어도 카드는 그대로", has(A.body(), 'class="wkcard"'));
 }
 
 /* ---------- 8. 날짜 상세 화면은 그대로 ---------- */
@@ -265,7 +328,7 @@ console.log("\n[8] 날짜 상세 화면에는 끼어들지 않는다");
   });
   reset("2026-12-02");
   var d = A.screen("2026-12-02");
-  ok("상세 화면에 주간일정 없음", !has(d, "wkrow") && !has(d, "weeklyCard"));
+  ok("상세 화면에 주간일정 없음", !has(d, "wkrow") && !has(d, "wkcard"));
   ok("상세 화면 그대로", has(d, "제거대상 게시물") && has(d, "주의할 내용"));
 }
 
@@ -277,21 +340,21 @@ console.log("\n[9] 안전한 글자");
   evil["2026-11-30"].items[0].title = '<img src=x onerror="alert(1)">';
   evil["2026-11-30"].items[0].days[0].target = "<b>동</b>";
   W.set(evil);
-  var e = W.sheet(), r = W.row();
+  var e = W.sheet(), r = W.tab();
   ok("시트 — 제목·대상 글자는 이스케이프", !has(e, "<img src=x") && !has(e, "<b>동</b>") && has(e, "&lt;img src=x"));
-  ok("목록 줄 — 내용 글자도 이스케이프", !has(r, "<img src=x") && has(r, "&lt;img src=x"));
-  ok("aria-label 도 이스케이프", !has(r, 'aria-label="주간일정 알림 11/30~12/06 <img'));
+  ok("카드 — 제목 글자도 이스케이프", !has(r, "<img src=x") && has(r, "&lt;img src=x"));
+  ok("aria-label 도 이스케이프", !has(r, 'aria-label="주간일정 11/30~12/06 <img'));
 
   var evilWeek = clone(WEEK);
   evilWeek["2026-11-30"].title = "<script>x</script>";
   W.set(evilWeek);
-  ok("주 제목도 화면 문구로 쓰이지 않는다(고정 제목)", has(W.row(), "주간일정"));
+  ok("주 제목도 화면 문구로 쓰이지 않는다(고정 제목)", has(W.tab(), "주간일정"));
 }
 
 /* ---------- 마무리: 상태 되돌리기 ---------- */
 W.set({});
 A.set({});
-A.setUi({ tab: "list", sort: "desc", from: "", to: "", shift: "all", open: "" });
+A.setUi({ tab: "list", sort: "desc", from: "", to: "", shift: "all", open: "", week: "" });
 B.setToday("");
 
 console.log("\n" + (fail ? "✗ 실패 " + fail + "건" : "✓ 전부 통과") + " (" + pass + "개 확인)\n");

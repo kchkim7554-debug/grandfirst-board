@@ -2913,8 +2913,9 @@ var App = (function () {
   function ymdUTC(d) { return d.getUTCFullYear() + "-" + pad2(d.getUTCMonth() + 1) + "-" + pad2(d.getUTCDate()); }
   function addDays(s, n) { var d = new Date(toUTC(s)); d.setUTCDate(d.getUTCDate() + n); return ymdUTC(d); }
 
-  /* 화면 상태 (탭 · 정렬 · 조회 기간 · 담당 · 펼친 날짜) */
-  var AZ = { tab: "list", sort: "desc", from: "", to: "", shift: "all", open: "" };
+  /* 화면 상태 (탭 · 정렬 · 조회 기간 · 담당 · 펼친 날짜 · 고른 주)
+     2026-12-02 개편 — 탭이 셋으로 늘었다: list(일일알림) · weekly(주간알림) · query(선택조회) */
+  var AZ = { tab: "list", sort: "desc", from: "", to: "", shift: "all", open: "", week: "" };
 
   function alertItems(a) {
     if (!a || !a.items) return [];
@@ -3042,18 +3043,17 @@ var App = (function () {
       "</tr></thead>";
   }
   function alertTableHtml(rows) {
-    var wk = weeklyRowHtml();
     var none = "";
     if (!rows || !rows.length) {
       none = ALERTS.length
         ? "조건에 맞는 알림이 없습니다.<br>조회 기간을 넓히거나 담당을 <b>전체</b>로 바꿔 보세요."
         : "아직 07시 알림 기록이 없습니다.<br>매일 07:00 제거 알림이 날짜별로 이곳에 쌓입니다.";
     }
-    /* 주간일정도 없고 날짜 줄도 없는 첫 화면은 예전 그대로 안내 상자만 */
-    if (!wk && none) return '<div class="empty-box">' + none + "</div>";
+    /* 날짜 줄이 없는 첫 화면은 예전 그대로 안내 상자만 */
+    if (none) return '<div class="empty-box">' + none + "</div>";
     var cur = VIEW.date || "";
     var h = '<div class="statcard" style="padding:2px 2px 4px"><div class="tscroll">' +
-      '<table class="ptable atable">' + alertTableHead() + "<tbody>" + wk;
+      '<table class="ptable atable">' + alertTableHead() + "<tbody>";
     (rows || []).forEach(function (a) {
       var n = alertCount(a);
       var on = cur === a.date ? " sel" : "";
@@ -3235,9 +3235,11 @@ var App = (function () {
   /* =========================================================
      5-1. 주간일정 알림 (Firebase board/weekly_schedule)
      · 한 주에 한 건 — 키는 그 주 월요일(YYYY-MM-DD). 주간 공지 일정을 그대로 옮겨 적는다.
-     · 2026-11-29 개편 (사용자 요청) — 알림 탭 위를 차지하던 큰 카드를 없애고
-       「일일 알림」 표의 맨 위 한 줄로 넣는다. 줄을 누르면 이번 주 일정 1·2·3번이
-       바텀시트로 열린다(표를 다시 그리지 않고 그대로 읽는다).
+     · 2026-11-29 — 알림 탭 위를 차지하던 큰 카드를 없애고 「일일 알림」 표의 맨 위 한 줄로 넣었다.
+     · 2026-12-02 개편 (사용자 요청 · 스크린샷) — 표 머리에 섞여 있던 그 한 줄을 떼어
+       「주간알림」 서브탭으로 옮겼다. 일일알림 탭에는 날짜별 제거 알림만 남는다.
+       주간알림 탭에서는 고른 주(기본: 이번 주)의 카드에 1·2·3번 일정 제목·시간이 펼쳐지고,
+       카드를 누르면 예전 그대로 상세 시트(날짜·시간·동별 대상까지)가 열린다.
      · 조회자도 바로 보고, 관리자는 DB에서 고쳐 올린다(화면은 읽기 전용).
      ========================================================= */
 
@@ -3355,28 +3357,64 @@ var App = (function () {
     var first = items[0].title || items[0].name || "일정";
     return first + (items.length > 1 ? " 외 " + (items.length - 1) + "건" : "");
   }
-  /* 「일일 알림」 표의 맨 위 한 줄 — 주간일정이 없거나 선택조회 탭이면 아무것도 그리지 않는다.
-     정렬(최신순·오래된순)을 바꿔도 늘 날짜 줄보다 위에 있도록 표를 그릴 때 첫 줄로 넣는다. */
-  function weeklyRowHtml() {
-    if (AZ.tab === "query") return "";      /* 선택조회 탭에는 끼어들지 않는다 */
-    var w = weeklyCurrent();
-    if (!w) return "";
+  /* 「주간알림」 탭 — 카드 한 장에 고른 주 일정의 제목·시간을 펼치고, 누르면 상세 시트.
+     주가 여러 개 쌓이면 카드 위 주 칩(.wkweek)으로 골라 본다(최신 주부터). */
+  function weeklyRangeText(w) { return mmdd(w.start) + "~" + mmdd(w.end); }
+  function weeklyKeyOf(w) { return w ? (w.key || w.start || "") : ""; }
+  function weeklyByKey(k) {
+    if (!k) return null;
+    for (var i = 0; i < WEEKLY.length; i++) {
+      if (weeklyKeyOf(WEEKLY[i]) === k) return WEEKLY[i];
+    }
+    return null;
+  }
+  /* 지금 이 탭에서 보여 줄 한 주 — 칩으로 고른 주 → 없으면 이번 주 */
+  function weeklyPick() { return weeklyByKey(AZ.week) || weeklyCurrent(); }
+  function weeklyChipsHtml(w) {
+    if (WEEKLY.length < 2) return "";       /* 한 주뿐이면 칩이 필요 없다 */
+    var t = TODAY || todayStr();
+    var k = weeklyKeyOf(w);
+    return '<div class="wkweeks" role="tablist" aria-label="주 선택">' +
+      WEEKLY.map(function (x) {
+        var kk = weeklyKeyOf(x), on = kk === k;
+        return '<button class="wkweek' + (on ? " on" : "") + '" data-act="wk-week" data-v="' + esc(kk) +
+          '" role="tab" aria-selected="' + on + '">' + esc(weeklyRangeText(x)) +
+          "<small>" + esc(weeklyTag(x, t)) + "</small></button>";
+      }).join("") + "</div>";
+  }
+  function weeklyTabHtml() {
+    var w = weeklyPick();
+    if (!w) {
+      return '<div class="empty-box">아직 올라온 주간일정이 없습니다.<br>' +
+        "관리사무소가 이번 주 일정을 내려 주면 이곳에 표시됩니다.</div>";
+    }
     var t = TODAY || todayStr();
     var items = weeklyList(w);
-    var sum = weeklySummary(w);
-    var rng = mmdd(w.start) + "~" + mmdd(w.end);
-    return '<tr class="atr wkrow" data-act="wk-open" tabindex="0" role="button" aria-label="' +
-      esc("주간일정 알림 " + rng + " " + sum + " — 눌러서 자세히 보기") + '">' +
-      '<th scope="row"><span class="wkrow-t">' + wkCalIcon() + "주간일정</span>" +
-      '<small class="wkrow-r">' + esc(rng) + "</small></th>" +
-      '<td class="al">' + esc(sum) + "</td>" +
-      '<td class="ac" aria-label="일정 ' + items.length + '건">' + (items.length ? items.length + "건" : "-") + "</td>" +
-      '<td class="ac"><span class="wkrow-tag">' + esc(weeklyTag(w, t)) + "</span></td>" +
-      '<td class="ac ago" aria-hidden="true">›</td></tr>';
+    var rng = weeklyRangeText(w);
+    var h = weeklyChipsHtml(w);
+    h += '<div class="wkcard" data-act="wk-open" data-wk="' + esc(weeklyKeyOf(w)) + '" tabindex="0" role="button" aria-label="' +
+      esc("주간일정 " + rng + " " + weeklySummary(w) + " — 눌러서 자세히 보기") + '">' +
+      '<div class="wkcard-h"><span class="wkrow-t">' + wkCalIcon() + "주간일정</span>" +
+      '<span class="wkrow-tag">' + esc(weeklyTag(w, t)) + "</span>" +
+      '<span class="wkcard-go" aria-hidden="true">›</span></div>' +
+      '<div class="wkcard-r">' + esc(rng) + " · 일정 <b>" + items.length + "건</b></div>";
+    if (!items.length) h += '<div class="wkcard-none">이번 주에 등록된 일정이 없습니다.</div>';
+    else {
+      h += '<div class="wkcard-ls">' + items.map(function (it, i) {
+        var title = it.title || it.name || "일정";
+        var time = it.time || it.when || "";
+        if (!time && it.start) time = String(it.start) + (it.end ? " ~ " + it.end : "");
+        return '<div class="wkcard-li"><span class="wk-no">' + (i + 1) + "</span>" +
+          '<span class="wkcard-lt">' + esc(title) + "</span>" +
+          (time ? '<span class="wkcard-lg">' + esc(time) + "</span>" : "") + "</div>";
+      }).join("") + "</div>";
+    }
+    h += '<div class="wkcard-more">눌러서 날짜·시간·동별 대상까지 보기</div></div>';
+    return h;
   }
   /* 눌렀을 때 열리는 상세 시트 본문 — 1·2·3번 일정을 날짜·시간·동/장소까지 그대로 */
   function weeklySheetHtml(w) {
-    w = w || weeklyCurrent();
+    w = w || weeklyPick();
     if (!w) return "";
     var t = TODAY || todayStr();
     var items = weeklyList(w);
@@ -3385,8 +3423,8 @@ var App = (function () {
     items.forEach(function (it, i) { h += weeklyItemHtml(it, i, t); });
     return h + "</div>";
   }
-  function openWeeklySheet() {
-    var w = weeklyCurrent();
+  function openWeeklySheet(w) {
+    w = w || weeklyPick();
     if (!w) return;
     var t = TODAY || todayStr();
     var items = weeklyList(w);
@@ -3400,6 +3438,7 @@ var App = (function () {
   }
 
   function alertBodyHtml() {
+    if (AZ.tab === "weekly") return weeklyTabHtml();      /* 주간알림 탭 — 주간일정만 */
     var rows = alertFiltered();
     var h = "";
     if (AZ.tab === "query") h += alertQueryHtml();
@@ -3412,14 +3451,21 @@ var App = (function () {
   function renderAlerts() {
     /* 날짜를 눌러 들어온 상세는 목록을 가리고 그 화면만 보여 준다 */
     if (VIEW.date) return alertDetailScreenHtml(VIEW.date);
-    var h = '<div class="sec-title"><h2>게시물 제거 대상 일일 알림</h2><span class="hint">매일 07:00 · 제거 대상</span></div>';
-    h += '<div class="seg-tabs" role="tablist" aria-label="알림·선택조회">' +
-      '<button class="seg-tab' + (AZ.tab === "query" ? "" : " on") + '" data-act="alert-tab" data-v="list" role="tab" aria-selected="' + (AZ.tab !== "query") + '">알림</button>' +
-      '<button class="seg-tab' + (AZ.tab === "query" ? " on" : "") + '" data-act="alert-tab" data-v="query" role="tab" aria-selected="' + (AZ.tab === "query") + '">선택조회</button>' +
-      "</div>";
+    var wk = AZ.tab === "weekly";
+    var h = '<div class="sec-title"><h2>' + (wk ? "주간일정 알림" : "게시물 제거 대상 일일 알림") +
+      '</h2><span class="hint">' + (wk ? "이번 주 일정 · 눌러서 크게 보기" : "매일 07:00 · 제거 대상") + "</span></div>";
+    /* 2026-12-02 개편 — 알림 탭 둘을 일일알림 · 주간알림 · 선택조회 셋으로 나눔 */
+    h += '<div class="seg-tabs three" role="tablist" aria-label="일일알림·주간알림·선택조회">' +
+      [["list", "일일알림"], ["weekly", "주간알림"], ["query", "선택조회"]].map(function (o) {
+        var on = AZ.tab === o[0];
+        return '<button class="seg-tab' + (on ? " on" : "") + '" data-act="alert-tab" data-v="' + o[0] +
+          '" role="tab" aria-selected="' + on + '">' + o[1] + "</button>";
+      }).join("") + "</div>";
     h += '<div id="alertBody">' + alertBodyHtml() + "</div>";
-    h += '<p class="note">표의 날짜를 누르면 <b>그날 제거 대상 게시물</b>과 카드 이미지·안내 문구가 <b>별도 화면</b>으로 열립니다. ' +
-      "<b>제거건수</b>는 그날 제거 대상 게시물 수, <b>담당</b>은 07:00 근무조입니다.</p>";
+    h += '<p class="note">' + (wk
+      ? "카드를 누르면 <b>이번 주 일정</b>이 날짜·시간·동별 대상까지 <b>자세히</b> 열립니다. 주가 여러 번 싸이면 카드 위의 주 칩으로 지난 주 일정도 볼 수 있습니다."
+      : "표의 날짜를 누르면 <b>그날 제거 대상 게시물</b>과 카드 이미지·안내 문구가 <b>별도 화면</b>으로 열립니다. " +
+        "<b>제거건수</b>는 그날 제거 대상 게시물 수, <b>담당</b>은 07:00 근무조입니다.") + "</p>";
     return h;
   }
   /* Firebase 알림 기록이 바뀌면 화면만 다시 그린다 */
@@ -5378,7 +5424,7 @@ var App = (function () {
       else if (act === "arch-date") { ARCH_FILTER.date = el.dataset.v; render(); }
       else if (act === "arch-slot") { ARCH_FILTER.slot = el.dataset.v; render(); }
       else if (act === "alert-tab") {
-        AZ.tab = el.dataset.v === "query" ? "query" : "list";
+        AZ.tab = (el.dataset.v === "query" || el.dataset.v === "weekly") ? el.dataset.v : "list";
         AZ.open = "";
         render();
       }
@@ -5401,7 +5447,8 @@ var App = (function () {
         render();
       }
       else if (act === "alert-query") { render(); }
-      else if (act === "wk-open") { openWeeklySheet(); }
+      else if (act === "wk-open") { openWeeklySheet(weeklyByKey(el.dataset.wk)); }
+      else if (act === "wk-week") { AZ.week = el.dataset.v || ""; render(); }
       else if (act === "alert-range-reset") {
         AZ.from = ""; AZ.to = ""; AZ.shift = "all"; AZ.open = "";
         render();
@@ -5618,8 +5665,8 @@ var App = (function () {
       if (!e.target || !e.target.closest) return;
       var tr = e.target.closest('tr[data-act="alert-open"]');
       if (tr) { e.preventDefault(); go("#/alerts/" + tr.dataset.date); return; }
-      var wr = e.target.closest('tr[data-act="wk-open"]');
-      if (wr) { e.preventDefault(); openWeeklySheet(); }
+      var wr = e.target.closest('[data-act="wk-open"]');
+      if (wr) { e.preventDefault(); openWeeklySheet(weeklyByKey(wr.dataset.wk)); }
     });
 
     window.addEventListener("hashchange", function () {
@@ -5751,7 +5798,8 @@ var App = (function () {
     /* 07시 알림 검증용 */
     weekly: {
       set: setWeekly, current: weeklyCurrent, items: weeklyList, days: weeklyDays,
-      row: weeklyRowHtml, sheet: weeklySheetHtml, open: openWeeklySheet,
+      pick: weeklyPick, byKey: weeklyByKey, tab: weeklyTabHtml, chips: weeklyChipsHtml,
+      range: weeklyRangeText, sheet: weeklySheetHtml, open: openWeeklySheet,
       summary: weeklySummary, icon: wkCalIcon,
       state: function () { return WEEKLY; }
     },
