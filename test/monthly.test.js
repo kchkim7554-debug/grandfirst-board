@@ -146,6 +146,8 @@ console.log("\n[6] 상세 시트");
   ok("연간계획 비고도 함께", has(sh, "12월손망실") && has(sh, "26년12월") && has(sh, "동/하절"));
   ok("12월 연간계획의 확정·예정 표시", has(sh, 'aria-label="확정"') && has(sh, 'aria-label="예정"'));
   ok("월 기록 메모(출처 안내)", has(sh, "모아 정리한 12월 월간일정"));
+  ok("머리 건너뛰기 칩 두 개", has(sh, 'data-act="mo-sec" data-v="items"') && has(sh, 'data-act="mo-sec" data-v="plan"'));
+  ok("건너뛰기 자리(id)", has(sh, 'id="moItemSec"') && has(sh, 'id="moPlanSec"'));
 
   /* 폴백 시트 — 이 달 일정 없이 연간계획만 */
   reset("2027-01");

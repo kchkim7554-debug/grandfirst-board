@@ -3672,16 +3672,21 @@ var App = (function () {
   function monthlySheetHtml(v) {
     v = v || monthlyView();
     var h = '<div class="mosheet">';
+    /* 시트가 길어(이 달 일정 + 연간계획표) 머리에서 바로 건너뛰는 두 칩을 둔다 */
+    if (v.items.length && v.plan.length) {
+      h += '<div class="mo-jump2"><button class="mini-btn" data-act="mo-sec" data-v="items">📌 이 달 일정 ' + v.items.length +
+        '</button><button class="mini-btn" data-act="mo-sec" data-v="plan">📋 연간 주요일정표 ' + v.plan.length + "</button></div>";
+    }
     if (v.fallback) {
       h += '<div class="mo-lead">관리사무소가 <b>' + esc(monthText(v.key)) + '</b> 일정을 아직 올리지 않아 ' +
         "<b>1-2 연간 주요일정표</b>의 이 달 항목을 보여 줍니다. (<b>■</b> 확정 · <b>□</b> 예정)</div>";
     }
     if (v.items.length) {
-      h += '<div class="mo-sec-h">📌 이 달 일정 <span>' + v.items.length + "건</span></div>";
+      h += '<div class="mo-sec-h" id="moItemSec">📌 이 달 일정 <span>' + v.items.length + "건</span></div>";
       v.items.forEach(function (it, i) { h += monthlyItemHtml(it, i); });
     }
     if (v.plan.length) {
-      h += '<div class="mo-sec-h">📋 1-2 연간 주요일정표 · ' + v.month + "월 <span>" + v.plan.length + "건</span></div>";
+      h += '<div class="mo-sec-h" id="moPlanSec">📋 1-2 연간 주요일정표 · ' + v.month + "월 <span>" + v.plan.length + "건</span></div>";
       var last = "";
       v.plan.forEach(function (it) {
         if (it.group !== last) {
@@ -3729,7 +3734,7 @@ var App = (function () {
     var mo = AZ.tab === "monthly";
     var h = '<div class="sec-title"><h2>' + (wk ? "주간일정 알림" : mo ? "월간일정 알림" : "게시물 제거 대상 일일 알림") +
       '</h2><span class="hint">' + (wk ? "이번 주 일정 · 눌러서 크게 보기"
-        : mo ? "이번 달 일정 · 눌러서 크게 보기"
+        : mo ? "달마다 일정 · 눌러서 크게 보기"
         : "매일 07:00 · 제거 대상") + "</span></div>";
     /* 2026-12-02 개편 — 알림 탭을 일일알림 · 주간알림 · 월간알림 · 선택조회 넷으로 나눔 */
     h += '<div class="seg-tabs four" role="tablist" aria-label="일일알림·주간알림·월간알림·선택조회">' +
@@ -3742,7 +3747,7 @@ var App = (function () {
     h += '<p class="note">' + (wk
       ? "카드를 누르면 <b>이번 주 일정</b>이 날짜·시간·동별 대상까지 <b>자세히</b> 열립니다. 주가 여러 번 싸이면 카드 위의 주 칩으로 지난 주 일정도 볼 수 있습니다."
       : mo
-        ? "카드를 누르면 <b>이 달 일정</b>이 분류(관리 · 용역관리 · 자체점검 · 단지공지)·비고·세부내용까지 <b>자세히</b> 열립니다. 달이 여러 번 싸이면 카드 위의 달 칩으로 다른 달도 볼 수 있고, <b>1-2 연간 주요일정표</b>의 그 달 항목도 함께 보여 줍니다."
+        ? "카드를 누르면 <b>이 달 일정</b>이 분류(관리 · 용역관리 · 자체점검 · 단지공지)·비고·세부내용까지 <b>자세히</b> 열립니다. 달이 여러 개 싸이면 카드 위의 달 칩으로 다른 달도 볼 수 있고, <b>1-2 연간 주요일정표</b>의 그 달 항목도 함께 보여 줍니다."
         : "표의 날짜를 누르면 <b>그날 제거 대상 게시물</b>과 카드 이미지·안내 문구가 <b>별도 화면</b>으로 열립니다. " +
           "<b>제거건수</b>는 그날 제거 대상 게시물 수, <b>담당</b>은 07:00 근무조입니다.") + "</p>";
     return h;
@@ -5737,6 +5742,10 @@ var App = (function () {
         AZ.tab = "monthly";
         AZ.open = "";
         render();
+      }
+      else if (act === "mo-sec") {
+        var sec = document.getElementById(el.dataset.v === "plan" ? "moPlanSec" : "moItemSec");
+        if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: "smooth", block: "start" });
       }
       else if (act === "alert-range-reset") {
         AZ.from = ""; AZ.to = ""; AZ.shift = "all"; AZ.open = ""; AZ.rangeSet = false;
