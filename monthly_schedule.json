@@ -1,0 +1,38 @@
+{
+  "2026-12": {
+    "key": "2026-12",
+    "title": "월간일정 알림",
+    "month": "2026-12",
+    "publishedAt": "2026-12-02T09:30:00+09:00",
+    "publishedBy": "Admin",
+    "note": "주간일정(11/30~12/06)·단지공지 게시 기한·1-2 연간 주요일정표의 12월 항목을 모아 정리한 12월 월간일정입니다.",
+    "items": [
+      { "id": "fire-inspect", "title": "소방시설 종합점검", "category": "용역관리", "date": "12/01~12/04 · 12/07", "time": "09:00~15:30", "note": "비상방송 · 경종 · 싸이렌이 수시로 울릴 수 있습니다. 12/07(월)은 기타 부속시설.", "status": "확정", "src": "주간일정" },
+      { "id": "vote-guest", "title": "게스트하우스 중문 설치 전자투표", "category": "단지공지", "date": "12/02~12/04", "time": "09:00~18:00", "note": "아파트너 앱 · 알림톡 · 관리사무소 PC 현장 투표.", "status": "확정", "src": "주간일정" },
+      { "id": "shutter", "title": "동파 예방 방화셔터 내림 유지", "category": "용역관리", "date": "12/01~02/28", "time": "", "note": "지하1·2층 선큰 방화셔터를 내린 채로 유지합니다.", "status": "확정", "src": "주간일정" },
+      { "id": "disinfect-2nd", "title": "2차 추가 소독", "category": "용역관리", "date": "12/05", "time": "", "note": "공용부 소독 · 안내문 게시 기한 12/05.", "status": "확정", "src": "단지공지" },
+      { "id": "xmas-gift", "title": "크리스마스 선물 전달", "category": "단지공지", "date": "12/24", "time": "", "note": "안내문 게시 기한 12/24.", "status": "확정", "src": "단지공지" },
+      { "id": "lease-3y", "title": "3년차 하자담보책임 기간 종료 알림", "category": "단지공지", "date": "12/31", "time": "", "note": "공고문 게시.", "status": "확정", "src": "단지공지" },
+      { "id": "winter-freeze", "title": "겨울철 시설물 동파 예방 협조", "category": "단지공지", "date": "12/31", "time": "", "note": "안내문 게시 · 세대 동파 예방 안내.", "status": "확정", "src": "단지공지" },
+      { "id": "supplies", "title": "비품(공기구) 일제조사", "category": "관리", "date": "12월 중", "time": "", "note": "12월손망실 제출 · 분기(3·6·9·12월) 조사.", "status": "확정", "src": "연간계획표" },
+      { "id": "budget", "title": "사업계획서 및 예산 승인", "category": "관리", "date": "12월", "time": "", "note": "11월 상정 → 12월 승인 · 종합보험 가입 포함.", "status": "예정", "src": "연간계획표" },
+      { "id": "bldg-regular", "title": "건축물 정기안전점검", "category": "용역관리", "date": "12월", "time": "", "note": "년 2회(6월 · 12월).", "status": "확정", "src": "연간계획표" },
+      { "id": "bldg-precise", "title": "건축물 정밀안전점검", "category": "용역관리", "date": "12월", "time": "", "note": "2~4년 주기 · 26년 12월.", "status": "확정", "src": "연간계획표" },
+      { "id": "elec-duty", "title": "전기설비 직무고시", "category": "용역관리", "date": "12월", "time": "", "note": "년 4회(3·6·9·12월).", "status": "확정", "src": "연간계획표" },
+      { "id": "elev-self", "title": "승강기 자체점검", "category": "용역관리", "date": "매월", "time": "", "note": "월 1회 · 12월분.", "status": "매월", "src": "연간계획표" },
+      { "id": "elev-regular", "title": "승강기 정기검사", "category": "용역관리", "date": "12월", "time": "", "note": "년 1회.", "status": "확정", "src": "연간계획표" },
+      { "id": "fire-self", "title": "소방 자체점검(작동·종합)", "category": "용역관리", "date": "12월", "time": "", "note": "월 점검 + 12월 작동·종합점검.", "status": "확정", "src": "연간계획표" },
+      { "id": "water-tank", "title": "저수조 청소", "category": "용역관리", "date": "12월", "time": "", "note": "상/하반기 중 하반기.", "status": "확정", "src": "연간계획표" },
+      { "id": "water-quality", "title": "수질검사", "category": "용역관리", "date": "12월", "time": "", "note": "년 1회 · 물놀이 시즌(7·8월) 별도.", "status": "확정", "src": "연간계획표" },
+      { "id": "safety-plan", "title": "안전관리계획서 검토", "category": "자체점검", "date": "12월", "time": "", "note": "3년마다 · 26년 12월.", "status": "확정", "src": "연간계획표" },
+      { "id": "quarter-safety", "title": "분기 안전진단", "category": "자체점검", "date": "12월", "time": "", "note": "분기 1회(3·6·9·12월).", "status": "확정", "src": "연간계획표" },
+      { "id": "safety-edu", "title": "안전보건교육", "category": "자체점검", "date": "매월", "time": "", "note": "정기 교육 · 무제해 1/2.", "status": "매월", "src": "연간계획표" },
+      { "id": "fire-walk", "title": "소방 외관점검", "category": "자체점검", "date": "매월", "time": "", "note": "월 1회.", "status": "매월", "src": "연간계획표" },
+      { "id": "tank-hygiene", "title": "저수조 위생점검", "category": "자체점검", "date": "매월", "time": "", "note": "월 1회.", "status": "매월", "src": "연간계획표" },
+      { "id": "parking", "title": "주차장 일제단속", "category": "자체점검", "date": "12월", "time": "", "note": "", "status": "확정", "src": "연간계획표" },
+      { "id": "community", "title": "주민공동시설 점검", "category": "자체점검", "date": "12월", "time": "", "note": "제세등기 확인.", "status": "확정", "src": "연간계획표" },
+      { "id": "condenser", "title": "실외기실 갤러리창 점검", "category": "자체점검", "date": "12월", "time": "", "note": "동/하절 점검.", "status": "확정", "src": "연간계획표" },
+      { "id": "holiday", "title": "연휴기간 특별활동(청소,방범)", "category": "자체점검", "date": "12월 말", "time": "", "note": "트리 설치 · 연말연시 청소·방범 활동.", "status": "예정", "src": "연간계획표" }
+    ]
+  }
+}

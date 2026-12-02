@@ -63,6 +63,8 @@ var App = (function () {
   var NOTICES = [];                     // 게시물 배열 (Firebase board/notices)
   var ALERTS = [];                      // 07시 제거 알림 (Firebase board/daily_alerts), 최신순
   var WEEKLY = [];                      // 주간일정 알림 (Firebase board/weekly_schedule), 최신 주 먼저
+  var MONTHLY = [];                     // 월간일정 알림 (Firebase board/monthly_schedule), 최신 달 먼저
+  var ANNUAL = null;                    // 1-2 연간 주요일정표 (annual_plan.json) — 월간알림·주간일정 참고 기준표
   var BYID = {};                        // id → notice
   var INDEX = {}, PLACE = {}, BSTAT = {};   // 게시판 인덱스
   var TODAY = "";
@@ -2916,7 +2918,7 @@ var App = (function () {
   /* 화면 상태 (탭 · 정렬 · 조회 기간 · 담당 · 펼친 날짜 · 고른 주)
      2026-12-02 개편 — 탭이 셋으로 늘었다: list(일일알림) · weekly(주간알림) · query(선택조회)
      · rangeSet — 사용자가 기간을 직접 고른 적이 있는지. false 면 기록이 있는 첫달~끝달을 따른다. */
-  var AZ = { tab: "list", sort: "desc", from: "", to: "", shift: "all", open: "", week: "", rangeSet: false };
+  var AZ = { tab: "list", sort: "desc", from: "", to: "", shift: "all", open: "", week: "", month: "", rangeSet: false };
 
   function alertItems(a) {
     if (!a || !a.items) return [];
@@ -3418,6 +3420,16 @@ var App = (function () {
       }).join("") + "</div>";
     }
     h += '<div class="wkcard-more">눌러서 날짜·시간·동별 대상까지 보기</div></div>';
+    /* 2026-12-02 — 주간일정을 쓸 때 참고하도록, 이 주가 속한 달의 「1-2 연간 주요일정표」로 가는 줄.
+       달을 걸친 주(11/30~12/06)는 한 주의 가운데(목요일)가 속한 달을 그 주의 달로 본다. */
+    var wMidDay = addDays(w.start, 3);
+    var wmKey = String(wMidDay || "").slice(0, 7);
+    var wmm = +String(wMidDay || "").slice(5, 7);
+    if (isMonthKey(wmKey) && wmm >= 1 && wmm <= 12) {
+      var pc = annualMonthItems(wmm).length;
+      h += '<div class="mo-link"><button class="mini-btn" data-act="mo-jump" data-v="' + esc(wmKey) + '">📋 ' +
+        wmm + "월 연간 주요일정 " + (annualReady() ? pc + "건" : "기준표") + " — 월간알림에서 보기</button></div>";
+    }
     return h;
   }
   /* 눌렀을 때 열리는 상세 시트 본문 — 1·2·3번 일정을 날짜·시간·동/장소까지 그대로 */
@@ -3445,8 +3457,262 @@ var App = (function () {
     });
   }
 
+  /* =========================================================
+     5-2. 월간일정 알림 (Firebase board/monthly_schedule)
+     · 한 달에 한 건 — 키는 「YYYY-MM」. 주간일정(/weekly_schedule)과 같은 모양이다.
+     · 2026-12-02 사용자 요청(2027년도 사업계획서 「1-2. 연간 주요일정표」 참조) —
+       「월간알림」 탭에서 달 칩으로 달을 골라 보고, 카드를 누르면
+       분류(관리·용역관리·자체점검·단지공지)·비고·세부내용이 크게 열린다.
+       그 달 기록이 DB에 아직 없으면 내장 기준표(annual_plan.json)의 그 달 항목을
+       「연간 주요일정표 기준」으로 대신 보여 준다.
+     · 주간일정을 쓸 때 참고하도록 「주간알림」 탭 아래에 그 주가 속한 달의
+       연간계획 건수와 「월간알림에서 보기」 줄을 둔다.
+     ========================================================= */
+  function monthlyList(m) {
+    var src = m && m.items;
+    if (!src) return [];
+    if (Object.prototype.toString.call(src) === "[object Array]") return src.filter(Boolean);
+    if (typeof src === "object") return Object.keys(src).map(function (k) { return src[k]; }).filter(Boolean);
+    return [];
+  }
+  /* Firebase 응답을 달 단위 배열로 — 키·달이 빠져 있으면 키(YYYY-MM)로 채운다 */
+  function setMonthly(val) {
+    MONTHLY = [];
+    if (val && typeof val === "object") {
+      Object.keys(val).forEach(function (k) {
+        var m = val[k];
+        if (!m || typeof m !== "object") return;
+        if (!m.key) m.key = k;
+        if (!/^\d{4}-\d{2}$/.test(m.month || "") && /^\d{4}-\d{2}/.test(k)) m.month = k.slice(0, 7);
+        if (!isMonthKey(m.month)) return;
+        MONTHLY.push(m);
+      });
+    }
+    MONTHLY.sort(function (a, b) {
+      var x = monthKeyOf(a), y = monthKeyOf(b);
+      return x < y ? 1 : x > y ? -1 : 0;
+    });
+  }
+  /* 1-2 연간 주요일정표(annual_plan.json)를 기준표로 삼는다 */
+  function setAnnual(val) {
+    ANNUAL = (val && val.groups && val.groups.length) ? val : null;
+    return ANNUAL;
+  }
+  function annualReady() { return !!(ANNUAL && ANNUAL.groups && ANNUAL.groups.length); }
+  /* 그 달(1~12)의 연간계획 항목 — ■ 확정(fixed) · □ 예정(plan) */
+  function annualMonthItems(mm) {
+    var out = [];
+    if (!annualReady()) return out;
+    ANNUAL.groups.forEach(function (g) {
+      (g.items || []).forEach(function (it) {
+        var fixed = (it.fixed || []).indexOf(mm) >= 0;
+        var plan = (it.plan || []).indexOf(mm) >= 0;
+        if (!fixed && !plan) return;
+        out.push({ id: it.id || it.title, title: it.title || "일정", group: g.name || "",
+          mark: fixed ? "fixed" : "plan", note: it.note || "" });
+      });
+    });
+    return out;
+  }
+  function monthKeyOf(m) { return m ? (m.month || m.key || "") : ""; }
+  /* 달 키 검사 — 「2026-13」 같은 값은 달이 아니다 */
+  function isMonthKey(k) { return /^\d{4}-(0[1-9]|1[0-2])$/.test(k || ""); }
+  function monthKeyNow(t) { return String(t || TODAY || todayStr()).slice(0, 7); }
+  function monthShift(key, n) {
+    if (!/^\d{4}-\d{2}$/.test(key || "")) return key || "";
+    var y = +key.slice(0, 4), mo = +key.slice(5, 7) + n;
+    y += Math.floor((mo - 1) / 12);
+    mo = ((mo - 1) % 12 + 12) % 12 + 1;
+    return y + "-" + pad2(mo);
+  }
+  function monthText(key) {
+    if (!/^\d{4}-\d{2}$/.test(key || "")) return key || "";
+    return +key.slice(0, 4) + "년 " + (+key.slice(5, 7)) + "월";
+  }
+  function monthlyByKey(k) {
+    if (!k) return null;
+    for (var i = 0; i < MONTHLY.length; i++) {
+      if (monthKeyOf(MONTHLY[i]) === k) return MONTHLY[i];
+    }
+    return null;
+  }
+  /* 이번 달 → 없으면 다음 달 → 그것도 없으면 가장 최근 달 */
+  function monthlyCurrent() {
+    var now = monthKeyNow(), cur = null, next = null;
+    MONTHLY.forEach(function (m) {
+      var k = monthKeyOf(m);
+      if (!k) return;
+      if (k === now) cur = m;
+      else if (k > now && (!next || k < monthKeyOf(next))) next = m;
+    });
+    return cur || next || MONTHLY[0] || null;
+  }
+  function monthlyKey() {
+    if (isMonthKey(AZ.month)) return AZ.month;
+    var c = monthlyCurrent();
+    return c ? monthKeyOf(c) : monthKeyNow();
+  }
+  /* 달 이름표 — 이번 달 · 다음 달 · 지난 달 */
+  function monthlyTagOf(key) {
+    var now = monthKeyNow();
+    if (!key) return "";
+    if (key === now) return "이번 달";
+    if (key === monthShift(now, 1)) return "다음 달";
+    if (key === monthShift(now, -1)) return "지난 달";
+    return "";
+  }
+  /* 달 칩에 세울 달 — DB에 올라온 달 + 이번 달 + 다음 달 */
+  function monthlyChipKeys() {
+    var now = monthKeyNow(), set = {};
+    MONTHLY.forEach(function (m) { var k = monthKeyOf(m); if (k) set[k] = 1; });
+    set[now] = 1;
+    set[monthShift(now, 1)] = 1;
+    return Object.keys(set).sort().reverse();
+  }
+  /* 이 탭에서 그릴 한 달 — 카드·시트가 함께 쓰는 묶음 */
+  function monthlyView() {
+    var key = monthlyKey();
+    var rec = monthlyByKey(key);
+    var mm = +(String(key).slice(5, 7) || 0);
+    return { key: key, rec: rec, month: mm, fallback: !rec,
+      items: rec ? monthlyList(rec) : [], plan: annualMonthItems(mm) };
+  }
+  function monthlySummary(m) {
+    var items = monthlyList(m);
+    if (!items.length) return "이 달에 등록된 일정이 없습니다";
+    var first = items[0].title || items[0].name || "일정";
+    return first + (items.length > 1 ? " 외 " + (items.length - 1) + "건" : "");
+  }
+  function monthlyChipsHtml(key) {
+    var keys = monthlyChipKeys();
+    if (keys.length < 2) return "";
+    return '<div class="wkweeks moweeks" role="tablist" aria-label="달 선택">' +
+      keys.map(function (k) {
+        var on = k === key, tag = monthlyTagOf(k);
+        return '<button class="wkweek moweek' + (on ? " on" : "") + '" data-act="mo-month" data-v="' + esc(k) +
+          '" role="tab" aria-selected="' + on + '">' + esc(k) +
+          (tag ? "<small>" + esc(tag) + "</small>" : "") + "</button>";
+      }).join("") + "</div>";
+  }
+  /* 분류 이름 → 색 구분 키 (관리·용역관리·자체점검·단지공지) */
+  function moCatKey(cat) {
+    if (cat === "관리") return "admin";
+    if (cat === "용역관리") return "svc";
+    if (cat === "자체점검") return "self";
+    return "notice";
+  }
+  function monthlyItemHtml(it, i) {
+    var title = it.title || it.name || "일정";
+    var cat = it.category || "";
+    var date = it.date || "";
+    var time = it.time || "";
+    var note = it.note || it.detail || it.desc || it.memo || "";
+    var status = it.status || "";
+    var src = it.src || "";
+    var h = '<div class="mo-item">' +
+      '<div class="mo-item-h"><span class="wk-no">' + (i + 1) + "</span>" +
+      '<span class="wk-title">' + esc(title) + "</span>" +
+      (cat ? '<span class="mo-cat c-' + moCatKey(cat) + '">' + esc(cat) + "</span>" : "") + "</div>";
+    if (date || time || status) {
+      h += '<div class="mo-meta">' +
+        (date ? '<span class="mo-date">' + esc(date) + "</span>" : "") +
+        (time ? '<span class="wk-time">' + esc(time) + "</span>" : "") +
+        (status ? '<span class="mo-st">' + esc(status) + "</span>" : "") + "</div>";
+    }
+    if (note) h += '<div class="wk-note">' + esc(note) + "</div>";
+    if (src) h += '<div class="mo-src">출처 · ' + esc(src) + "</div>";
+    return h + "</div>";
+  }
+  function annualRowHtml(it) {
+    var fixed = it.mark === "fixed";
+    return '<div class="mo-plan-row">' +
+      '<span class="mo-mark' + (fixed ? "" : " plan") + '" aria-label="' + (fixed ? "확정" : "예정") + '">' +
+      (fixed ? "■" : "□") + "</span>" +
+      '<span class="mo-plan-t">' + esc(it.title) + "</span>" +
+      (it.note ? '<span class="mo-plan-n">' + esc(it.note) + "</span>" : "") + "</div>";
+  }
+  /* 「월간알림」 탭 — 달 칩 + 그 달 일정 카드 한 장 (누르면 상세 시트) */
+  function monthlyTabHtml() {
+    var v = monthlyView();
+    var rows = v.fallback ? v.plan : v.items;
+    var n = rows.length;
+    var tag = monthlyTagOf(v.key);
+    var h = monthlyChipsHtml(v.key);
+    h += '<button class="wkcard mocard" data-act="mo-open" data-mo="' + esc(v.key) + '" tabindex="0" role="button" aria-label="' +
+      esc("월간일정 " + monthText(v.key) + " 일정 " + n + "건 — 눌러서 자세히 보기") + '">' +
+      '<div class="wkcard-h"><span class="wkrow-t">' + wkCalIcon() + "월간일정</span>" +
+      (tag ? '<span class="wkrow-tag mo-tag">' + esc(tag) + "</span>" : "") +
+      '<span class="wkcard-go" aria-hidden="true">›</span></div>' +
+      '<div class="wkcard-r">' + esc(monthText(v.key)) + " · 일정 <b>" + n + "건</b>" +
+      (v.fallback ? ' · <span class="mo-fb">연간계획표 기준</span>' : "") + "</div>";
+    if (!n) {
+      h += '<div class="wkcard-none">' + (v.fallback
+        ? "이 달 연간계획 항목이 없습니다."
+        : "이 달에 등록된 일정이 없습니다.") + "</div>";
+    } else {
+      h += '<div class="wkcard-ls">' + rows.slice(0, 5).map(function (it, i) {
+        var badge = v.fallback ? (it.mark === "fixed" ? "■" : "□") : (it.date || "");
+        return '<div class="wkcard-li"><span class="wk-no">' + (i + 1) + "</span>" +
+          '<span class="wkcard-lt">' + esc(it.title || "일정") + "</span>" +
+          (badge ? '<span class="wkcard-lg mo-badge">' + esc(badge) + "</span>" : "") + "</div>";
+      }).join("") + "</div>";
+      if (n > 5) h += '<div class="mo-more">외 ' + (n - 5) + "건 — 눌러서 전체 보기</div>";
+    }
+    h += '<div class="wkcard-more">눌러서 분류·비고·세부내용까지 보기</div></button>';
+    if (v.fallback) {
+      h += '<div class="mo-ref">' + (annualReady()
+        ? "관리사무소가 이 달 일정을 올리기 전까지 <b>1-2 연간 주요일정표</b>의 " + v.month + "월 항목을 보여 줍니다."
+        : "1-2 연간 주요일정표를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.") + "</div>";
+    } else if (v.plan.length) {
+      h += '<div class="mo-ref">📋 이 달 <b>1-2 연간 주요일정표</b> 항목 <b>' + v.plan.length + "건</b> — 카드를 눌러 함께 봅니다.</div>";
+    }
+    return h;
+  }
+  /* 상세 시트 — ① 이 달 일정(분류·날짜·세부내용) ② 연간 주요일정표 그 달 항목 */
+  function monthlySheetHtml(v) {
+    v = v || monthlyView();
+    var h = '<div class="mosheet">';
+    if (v.fallback) {
+      h += '<div class="mo-lead">관리사무소가 <b>' + esc(monthText(v.key)) + '</b> 일정을 아직 올리지 않아 ' +
+        "<b>1-2 연간 주요일정표</b>의 이 달 항목을 보여 줍니다. (<b>■</b> 확정 · <b>□</b> 예정)</div>";
+    }
+    if (v.items.length) {
+      h += '<div class="mo-sec-h">📌 이 달 일정 <span>' + v.items.length + "건</span></div>";
+      v.items.forEach(function (it, i) { h += monthlyItemHtml(it, i); });
+    }
+    if (v.plan.length) {
+      h += '<div class="mo-sec-h">📋 1-2 연간 주요일정표 · ' + v.month + "월 <span>" + v.plan.length + "건</span></div>";
+      var last = "";
+      v.plan.forEach(function (it) {
+        if (it.group !== last) {
+          h += '<div class="mo-grp">' + esc(it.group) + "</div>";
+          last = it.group;
+        }
+        h += annualRowHtml(it);
+      });
+    } else if (!v.fallback) {
+      h += '<div class="mo-sec-h">📋 1-2 연간 주요일정표</div><div class="wk-none">이 달 항목이 없습니다.</div>';
+    }
+    if (v.rec && v.rec.note) h += '<div class="mo-foot">' + esc(v.rec.note) + "</div>";
+    return h + "</div>";
+  }
+  function openMonthlySheet(key) {
+    if (isMonthKey(key)) AZ.month = key;
+    var v = monthlyView();
+    var n = v.fallback ? v.plan.length : v.items.length;
+    var tag = monthlyTagOf(v.key);
+    openSheet({
+      titleHtml: wkCalIcon("wkin-sheet") + "월간일정 알림",
+      sub: monthText(v.key) + (tag ? " · " + tag : "") +
+        (v.fallback ? " · 연간 주요일정표 기준" : "") +
+        (n ? " · 일정 " + n + "건" : ""),
+      html: monthlySheetHtml(v)
+    });
+  }
+
   function alertBodyHtml() {
     if (AZ.tab === "weekly") return weeklyTabHtml();      /* 주간알림 탭 — 주간일정만 */
+    if (AZ.tab === "monthly") return monthlyTabHtml();    /* 월간알림 탭 — 월간일정만 */
     var rows = alertFiltered();
     var h = "";
     if (AZ.tab === "query") h += alertQueryHtml();
@@ -3460,11 +3726,14 @@ var App = (function () {
     /* 날짜를 눌러 들어온 상세는 목록을 가리고 그 화면만 보여 준다 */
     if (VIEW.date) return alertDetailScreenHtml(VIEW.date);
     var wk = AZ.tab === "weekly";
-    var h = '<div class="sec-title"><h2>' + (wk ? "주간일정 알림" : "게시물 제거 대상 일일 알림") +
-      '</h2><span class="hint">' + (wk ? "이번 주 일정 · 눌러서 크게 보기" : "매일 07:00 · 제거 대상") + "</span></div>";
-    /* 2026-12-02 개편 — 알림 탭 둘을 일일알림 · 주간알림 · 선택조회 셋으로 나눔 */
-    h += '<div class="seg-tabs three" role="tablist" aria-label="일일알림·주간알림·선택조회">' +
-      [["list", "일일알림"], ["weekly", "주간알림"], ["query", "선택조회"]].map(function (o) {
+    var mo = AZ.tab === "monthly";
+    var h = '<div class="sec-title"><h2>' + (wk ? "주간일정 알림" : mo ? "월간일정 알림" : "게시물 제거 대상 일일 알림") +
+      '</h2><span class="hint">' + (wk ? "이번 주 일정 · 눌러서 크게 보기"
+        : mo ? "이번 달 일정 · 눌러서 크게 보기"
+        : "매일 07:00 · 제거 대상") + "</span></div>";
+    /* 2026-12-02 개편 — 알림 탭을 일일알림 · 주간알림 · 월간알림 · 선택조회 넷으로 나눔 */
+    h += '<div class="seg-tabs four" role="tablist" aria-label="일일알림·주간알림·월간알림·선택조회">' +
+      [["list", "일일알림"], ["weekly", "주간알림"], ["monthly", "월간알림"], ["query", "선택조회"]].map(function (o) {
         var on = AZ.tab === o[0];
         return '<button class="seg-tab' + (on ? " on" : "") + '" data-act="alert-tab" data-v="' + o[0] +
           '" role="tab" aria-selected="' + on + '">' + o[1] + "</button>";
@@ -3472,8 +3741,10 @@ var App = (function () {
     h += '<div id="alertBody">' + alertBodyHtml() + "</div>";
     h += '<p class="note">' + (wk
       ? "카드를 누르면 <b>이번 주 일정</b>이 날짜·시간·동별 대상까지 <b>자세히</b> 열립니다. 주가 여러 번 싸이면 카드 위의 주 칩으로 지난 주 일정도 볼 수 있습니다."
-      : "표의 날짜를 누르면 <b>그날 제거 대상 게시물</b>과 카드 이미지·안내 문구가 <b>별도 화면</b>으로 열립니다. " +
-        "<b>제거건수</b>는 그날 제거 대상 게시물 수, <b>담당</b>은 07:00 근무조입니다.") + "</p>";
+      : mo
+        ? "카드를 누르면 <b>이 달 일정</b>이 분류(관리 · 용역관리 · 자체점검 · 단지공지)·비고·세부내용까지 <b>자세히</b> 열립니다. 달이 여러 번 싸이면 카드 위의 달 칩으로 다른 달도 볼 수 있고, <b>1-2 연간 주요일정표</b>의 그 달 항목도 함께 보여 줍니다."
+        : "표의 날짜를 누르면 <b>그날 제거 대상 게시물</b>과 카드 이미지·안내 문구가 <b>별도 화면</b>으로 열립니다. " +
+          "<b>제거건수</b>는 그날 제거 대상 게시물 수, <b>담당</b>은 07:00 근무조입니다.") + "</p>";
     return h;
   }
   /* Firebase 알림 기록이 바뀌면 화면만 다시 그린다 */
@@ -5432,7 +5703,8 @@ var App = (function () {
       else if (act === "arch-date") { ARCH_FILTER.date = el.dataset.v; render(); }
       else if (act === "arch-slot") { ARCH_FILTER.slot = el.dataset.v; render(); }
       else if (act === "alert-tab") {
-        AZ.tab = (el.dataset.v === "query" || el.dataset.v === "weekly") ? el.dataset.v : "list";
+        var tabv = el.dataset.v;
+        AZ.tab = (tabv === "query" || tabv === "weekly" || tabv === "monthly") ? tabv : "list";
         AZ.open = "";
         render();
       }
@@ -5457,6 +5729,15 @@ var App = (function () {
       else if (act === "alert-query") { AZ.rangeSet = true; render(); }
       else if (act === "wk-open") { openWeeklySheet(weeklyByKey(el.dataset.wk)); }
       else if (act === "wk-week") { AZ.week = el.dataset.v || ""; render(); }
+      /* ---------- [알림] 월간알림 탭 ---------- */
+      else if (act === "mo-open") { openMonthlySheet(el.dataset.mo || ""); }
+      else if (act === "mo-month") { AZ.month = isMonthKey(el.dataset.v) ? el.dataset.v : ""; render(); }
+      else if (act === "mo-jump") {
+        AZ.month = isMonthKey(el.dataset.v) ? el.dataset.v : "";
+        AZ.tab = "monthly";
+        AZ.open = "";
+        render();
+      }
       else if (act === "alert-range-reset") {
         AZ.from = ""; AZ.to = ""; AZ.shift = "all"; AZ.open = ""; AZ.rangeSet = false;
         render();
@@ -5676,7 +5957,9 @@ var App = (function () {
       var tr = e.target.closest('tr[data-act="alert-open"]');
       if (tr) { e.preventDefault(); go("#/alerts/" + tr.dataset.date); return; }
       var wr = e.target.closest('[data-act="wk-open"]');
-      if (wr) { e.preventDefault(); openWeeklySheet(weeklyByKey(wr.dataset.wk)); }
+      if (wr) { e.preventDefault(); openWeeklySheet(weeklyByKey(wr.dataset.wk)); return; }
+      var mr = e.target.closest('[data-act="mo-open"]');
+      if (mr) { e.preventDefault(); openMonthlySheet(mr.dataset.mo || ""); }
     });
 
     window.addEventListener("hashchange", function () {
@@ -5706,6 +5989,15 @@ var App = (function () {
       .catch(function () { return inline; });
   }
 
+  /* 1-2 연간 주요일정표 — 주간·월간 알림의 기준표 (없으면 월간알림이 안내만 보여 준다) */
+  function loadAnnual() {
+    if (typeof fetch !== "function") return Promise.resolve(null);
+    return fetch("annual_plan.json?ts=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+      .then(function (j) { return setAnnual(j); })
+      .catch(function () { return setAnnual(null); });
+  }
+
   function setNotices(val) {
     NOTICES = [];
     BYID = {};
@@ -5725,7 +6017,7 @@ var App = (function () {
     TODAY = todayStr();
     loadSession();
     document.documentElement.classList.toggle("fs-lg", FONT_LG);
-    Promise.all([loadFacility(), new Promise(function (res) {
+    Promise.all([loadFacility(), loadAnnual(), new Promise(function (res) {
       try {
         firebase.initializeApp(FIREBASE_CONFIG);
         db = firebase.database();
@@ -5770,6 +6062,12 @@ var App = (function () {
           if (VIEW.name === "alerts") renderAlertList();
           else if (!document.querySelector('.sheet[data-form="1"]')) render();
         }, function () { /* 주간일정을 읽지 못해도 다른 화면은 그대로 쓴다 */ });
+        db.ref(DB_ROOT + "/monthly_schedule").on("value", function (s) {
+          setMonthly(s.val());
+          if (!LOADED) return;
+          if (VIEW.name === "alerts") renderAlertList();
+          else if (!document.querySelector('.sheet[data-form="1"]')) render();
+        }, function () { /* 월간일정을 읽지 못해도 다른 화면은 그대로 쓴다 */ });
         db.ref(DB_ROOT + "/daily_alerts").on("value", function (s) {
           setAlerts(s.val());
           if (!LOADED) return;
@@ -5812,6 +6110,15 @@ var App = (function () {
       range: weeklyRangeText, sheet: weeklySheetHtml, open: openWeeklySheet,
       summary: weeklySummary, icon: wkCalIcon,
       state: function () { return WEEKLY; }
+    },
+    /* 월간일정 알림 검증용 — 2026-12-02 신설 */
+    monthly: {
+      set: setMonthly, setAnnual: setAnnual, plan: function () { return ANNUAL; },
+      items: monthlyList, byKey: monthlyByKey, current: monthlyCurrent, key: monthlyKey,
+      view: monthlyView, tag: monthlyTagOf, chips: monthlyChipsHtml, tab: monthlyTabHtml,
+      sheet: monthlySheetHtml, open: openMonthlySheet, monthItems: annualMonthItems,
+      shift: monthShift, text: monthText,
+      state: function () { return MONTHLY; }
     },
     alerts: {
       set: setAlerts, rows: alertFiltered, hit: alertHit, table: alertTableHtml,

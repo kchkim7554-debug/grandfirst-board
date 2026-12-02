@@ -7,11 +7,11 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="풍경채 그랑퍼스트 게시판 관리 — 게시·제거 체크와 기한관리">
 <!-- 앱 아이콘 · 홈 화면 바로가기 — 아이콘 원본은 scripts/make_brand_assets.py (제일풍경채 로고 스캔) -->
-<link rel="icon" href="icons/icon.svg?v=20261202b" type="image/svg+xml">
-<link rel="icon" href="icons/favicon-32.png?v=20261202b" sizes="32x32" type="image/png">
-<link rel="icon" href="icons/favicon-16.png?v=20261202b" sizes="16x16" type="image/png">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png?v=20261202b">
-<link rel="manifest" href="manifest.json?v=20261202b">
+<link rel="icon" href="icons/icon.svg?v=20261202c" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png?v=20261202c" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/favicon-16.png?v=20261202c" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png?v=20261202c">
+<link rel="manifest" href="manifest.json?v=20261202c">
 <title>게시판 관리 시스템 · 풍경채 그랑퍼스트</title>
 <style>
 :root{
@@ -521,6 +521,10 @@ button.photo-prev .z-tag{
 
 /* ---------- 게시물 통계 (누적조회 · 년월별) ---------- */
 .seg-tabs.three .seg-tab{font-size:.82rem;padding:10px 2px;}
+/* 2026-12-02 — 「알림」 탭 네 칸(일일알림 · 주간알림 · 월간알림 · 선택조회).
+   390px 폰 폭에서도 한 줄에 들어가도록 글자를 조금 줄이고 좌우 여백을 1px 로 */
+.seg-tabs.four .seg-tab{font-size:.76rem;padding:10px 1px;letter-spacing:-.5px;}
+@media (max-width:360px){ .seg-tabs.four .seg-tab{font-size:.7rem;} }
 .hd-lab{flex:0 0 auto;font-size:.74rem;font-weight:800;color:var(--ink-2);white-space:nowrap;}
 .ptable{width:100%;border-collapse:collapse;font-size:.86rem;}
 .ptable thead th{font-size:.7rem;color:var(--muted);font-weight:800;text-align:right;padding:8px 10px 8px 6px;border-bottom:1px solid var(--line);}
@@ -1156,6 +1160,51 @@ body.pwa-bar{padding-bottom:calc(var(--tabh) + var(--sab) + 86px);}
 .wkcard-none{font-size:.76rem;font-weight:700;color:var(--muted);padding:6px 2px;}
 .wkcard-more{margin-top:9px;padding-top:7px;border-top:1px dashed #efdcb8;font-size:.64rem;
   font-weight:700;color:#8a6a2f;text-align:center;}
+/* ---------- 월간일정 (2026-12-02 신설 · 사용자 요청)
+   「월간알림」 탭 — 달 칩(.moweek) + 월간일정 카드(.mocard, 파란 계열) + 상세 시트(.mosheet).
+   기본 모양은 주간일정(.wkcard · .wkweek · .wk-item · .wk-no)을 그대로 쓰고 색만 파랗게 바꾼다.
+   1-2 연간 주요일정표(.mo-plan-row)는 ■ 확정 / □ 예정을 그대로 옮겨 적는다. */
+.mocard{background:#f7fbff;border-color:#d8e6f7;}
+.mocard:active{background:#eef6ff;}
+.mocard .wkcard-r{color:#2f5f8f;}
+.mocard .wkcard-r b{color:#144a7a;}
+.mocard .wkcard-more{color:#2f5f8f;border-top-color:#dbe7f6;}
+.mo-tag{color:#12446f;background:#e5f0fb;border-color:#c3d8f6;}
+.mo-badge{color:#12446f;background:#eaf2fd;border-color:#c3d8f6;font-variant-numeric:tabular-nums;
+  flex:0 1 auto;white-space:normal;text-align:right;line-height:1.45;}
+.mo-more{margin-top:6px;font-size:.68rem;font-weight:800;color:#2f5f8f;text-align:center;}
+.mo-fb{font-weight:800;color:#2f5f8f;}
+.mo-ref{margin:8px 2px 0;padding:8px 10px;border-radius:11px;background:#f2f7fc;border:1px solid #dbe7f6;
+  font-size:.7rem;font-weight:700;color:#35586f;line-height:1.55;word-break:keep-all;}
+.mo-ref b{color:#144a7a;}
+.mo-link{margin:10px 2px 0;text-align:center;}
+.mosheet{display:flex;flex-direction:column;gap:8px;}
+.mo-lead{padding:9px 10px;border-radius:11px;background:#fff8e6;border:1px solid #f0dcae;
+  font-size:.72rem;font-weight:700;color:#7a5a10;line-height:1.6;word-break:keep-all;}
+.mo-sec-h{display:flex;align-items:baseline;gap:6px;margin:4px 2px 0;font-size:.78rem;font-weight:800;color:var(--navy);}
+.mo-sec-h span{margin-left:auto;font-size:.66rem;font-weight:800;color:var(--muted);}
+.mo-item{background:#fff;border:1px solid #e7eef7;border-radius:12px;padding:9px 10px 10px;}
+.mo-item-h{display:flex;align-items:flex-start;gap:6px;flex-wrap:wrap;}
+.mo-cat{flex:0 0 auto;font-size:.6rem;font-weight:800;border-radius:6px;padding:1px 5px;line-height:1.6;white-space:nowrap;}
+.mo-cat.c-admin{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-line);}
+.mo-cat.c-svc{background:#e9f8f0;color:var(--green);border:1px solid var(--green-line);}
+.mo-cat.c-self{background:var(--violet-bg);color:var(--violet);border:1px solid var(--violet-line);}
+.mo-cat.c-notice{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-line);}
+.mo-meta{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:5px 0 0 23px;}
+.mo-date{font-size:.68rem;font-weight:800;color:#144a7a;background:#eaf2fd;border:1px solid #c3d8f6;
+  border-radius:999px;padding:1px 7px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.mo-st{font-size:.62rem;font-weight:800;color:var(--ink-2);border:1px solid var(--line);border-radius:999px;
+  padding:1px 6px;white-space:nowrap;}
+.mo-src{font-size:.6rem;font-weight:700;color:var(--muted);margin:5px 0 0 23px;}
+.mo-grp{font-size:.68rem;font-weight:800;color:var(--ink-2);margin:6px 0 2px;padding-left:2px;}
+.mo-plan-row{display:flex;align-items:flex-start;gap:6px;padding:5px 8px;border-radius:9px;background:#f8fafd;}
+.mo-plan-row + .mo-plan-row{margin-top:4px;}
+.mo-mark{flex:0 0 auto;font-size:.72rem;font-weight:800;color:var(--navy);line-height:1.5;}
+.mo-mark.plan{color:#b0791c;}
+.mo-plan-t{flex:1 1 auto;min-width:0;font-size:.74rem;font-weight:700;line-height:1.45;word-break:keep-all;}
+.mo-plan-n{flex:0 0 auto;font-size:.62rem;font-weight:800;color:var(--muted);white-space:nowrap;}
+.mo-foot{margin-top:6px;font-size:.64rem;font-weight:600;color:var(--muted);line-height:1.55;word-break:keep-all;}
+@media (max-width:380px){ .mo-plan-row{flex-wrap:wrap;} .mo-plan-n{flex-basis:100%;} }
 .adetail-acts{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 8px;}
 .adetail-acts .mini-btn.on{background:var(--blue-bg);border-color:var(--blue-line);color:var(--blue);}
 
@@ -1532,7 +1581,7 @@ html.fs-lg .q{min-height:88px;}
   <div class="topbar-in">
     <button class="homebtn" id="homeBtn" data-act="home" aria-label="홈으로" hidden>‹</button>
     <div class="brand" id="brand" aria-label="풍경채 그랑퍼스트">
-      <img class="mk" src="icons/logo-wordmark-white.png?v=20261202b" alt="제일풍경채" width="201" height="112">
+      <img class="mk" src="icons/logo-wordmark-white.png?v=20261202c" alt="제일풍경채" width="201" height="112">
       <span class="brd" aria-hidden="true"></span>
       <div class="bd">
         <div class="bd-t">게시판 관리</div>
@@ -1630,8 +1679,8 @@ html.fs-lg .q{min-height:88px;}
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
 <script>/* 앱 버전 — 배포할 때마다 sw.js 의 VERSION · version.json · 아래 ?v= 와 함께 올린다 (2026-11-28) */
-window.GF_APP_VERSION = "20261202b";</script>
-<script src="pwa.js?v=20261202b"></script>
-<script src="app.js?v=20261202b"></script>
+window.GF_APP_VERSION = "20261202c";</script>
+<script src="pwa.js?v=20261202c"></script>
+<script src="app.js?v=20261202c"></script>
 </body>
 </html>

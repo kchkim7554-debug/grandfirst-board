@@ -30,6 +30,7 @@ TEST_FILES = [
     "test/stats.test.js",
     "test/alerts.test.js",
     "test/weekly.test.js",
+    "test/monthly.test.js",
     "test/create.test.js",
     "test/deploy.test.js",
     "test/worker.test.js",
@@ -416,6 +417,8 @@ var window = globalThis;
 """)
 ctx.eval(read("app.js"))
 ctx.eval("globalThis.__APP_SRC = " + json.dumps(read("app.js")) + ";")  # 테스트가 소스 참조 무결성을 검사한다
+# 1-2 연간 주요일정표(annual_plan.json)를 테스트에도 그대로 널린다 — 파일이 틀리면 여기서 바로 드러난다
+ctx.eval("globalThis.__ANNUAL_PLAN = " + read("annual_plan.json") + ";")
 ctx.eval(read("pwa.js"))   # 설치·버전 알림 — __pwaTest 노출(화면 연결은 DOM 이 없어 건너뜀)
 ctx.eval("globalThis.__BOARD_FAC = " + read("data.json") + ";\n"
          "globalThis.__BOARD_LIVE = " + read("test/live-snapshot.json") + ";")

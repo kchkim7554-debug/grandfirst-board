@@ -262,17 +262,18 @@ console.log("\n[6] 시트 열기 (openSheet)");
   }
 }
 
-/* ---------- 7. 탭 3분할 — 일일알림 · 주간알림 · 선택조회 ---------- */
-console.log("\n[7] 알림 탭 3분할");
+/* ---------- 7. 탭 4분할 — 일일알림 · 주간알림 · 월간알림 · 선택조회 ---------- */
+console.log("\n[7] 알림 탭 4분할");
 {
   reset("2026-12-02");
   var screen = A.screen();
-  ok("서브탭 3개 — 일일알림 · 주간알림 · 선택조회",
-    has(screen, ">일일알림<") && has(screen, ">주간알림<") && has(screen, ">선택조회<"), screen.slice(0, 260));
-  ok("3칸 서브탭 모양(seg-tabs three)", has(screen, 'class="seg-tabs three"'));
-  ok("탭 순서 — 일일알림 → 주간알림 → 선택조회",
+  ok("서브탭 4개 — 일일알림 · 주간알림 · 월간알림 · 선택조회",
+    has(screen, ">일일알림<") && has(screen, ">주간알림<") && has(screen, ">월간알림<") && has(screen, ">선택조회<"), screen.slice(0, 260));
+  ok("4칸 서브탭 모양(seg-tabs four)", has(screen, 'class="seg-tabs four"'));
+  ok("탭 순서 — 일일알림 → 주간알림 → 월간알림 → 선택조회",
     screen.indexOf(">일일알림<") < screen.indexOf(">주간알림<") &&
-    screen.indexOf(">주간알림<") < screen.indexOf(">선택조회<"));
+    screen.indexOf(">주간알림<") < screen.indexOf(">월간알림<") &&
+    screen.indexOf(">월간알림<") < screen.indexOf(">선택조회<"));
   ok("기본은 일일알림 탭", has(screen, 'data-v="list" role="tab" aria-selected="true">일일알림<'));
   ok("옛 2탭 이름(알림)은 사라졌다", !has(screen, 'data-v="list" role="tab" aria-selected="true">알림<'));
 

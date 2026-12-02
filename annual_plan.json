@@ -1,0 +1,71 @@
+{
+  "title": "1-2. 연간 주요일정표",
+  "source": "2027년도 사업계획서 · 1-2. 연간 주요일정표",
+  "updated": "2026-12-02",
+  "legend": { "fixed": "■ 확정", "plan": "□ 예정" },
+  "groups": [
+    {
+      "id": "admin",
+      "name": "관리",
+      "items": [
+        { "id": "fee-report", "title": "월 관리비 부과 내역 보고", "fixed": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "plan": [], "note": "인쇄게시대" },
+        { "id": "settle", "title": "세입/세출 결산 보고", "fixed": [1, 4, 7, 10], "plan": [], "note": "" },
+        { "id": "support-fund", "title": "자생단체지원금 결산보고(분기1회)", "fixed": [1, 4, 7, 10], "plan": [], "note": "" },
+        { "id": "supplies", "title": "비품(공기구) 일제조사", "fixed": [3, 6, 9, 12], "plan": [], "note": "12월손망실" },
+        { "id": "budget", "title": "사업계획서 및 예산 승인", "fixed": [11], "plan": [12], "note": "□종합보험" },
+        { "id": "health-insurance", "title": "건강진단/신원보증보험 갱신", "fixed": [10], "plan": [9], "note": "근로계약서" }
+      ]
+    },
+    {
+      "id": "service",
+      "name": "용역관리",
+      "items": [
+        { "id": "audit", "title": "외부회계감사(년 1회)", "fixed": [8], "plan": [1, 4, 7, 9], "note": "□내부감사" },
+        { "id": "repair-plan", "title": "정기수선계획 검토(3년 마다)", "fixed": [11], "plan": [], "note": "26년11월" },
+        { "id": "bldg-regular", "title": "건축물 정기안전점검(년 2회)", "fixed": [6, 12], "plan": [], "note": "" },
+        { "id": "bldg-precise", "title": "건축물 정밀안전점검(2~4년)", "fixed": [12], "plan": [], "note": "26년12월" },
+        { "id": "facility-precise", "title": "시설물 정밀안전진단(10년)", "fixed": [], "plan": [], "note": "" },
+        { "id": "elec-regular", "title": "전기설비 정기검사(3년 1회)", "fixed": [11], "plan": [], "note": "26년11월" },
+        { "id": "elec-duty", "title": "전기설비 직무고시(년 4회)", "fixed": [3, 6, 9, 12], "plan": [], "note": "" },
+        { "id": "solar", "title": "태양광발전설비(4년 1회)", "fixed": [], "plan": [], "note": "27년11월" },
+        { "id": "fire-self", "title": "소방 자체점검(작동·종합)", "fixed": [12], "plan": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], "note": "□월점검" },
+        { "id": "mech-perf", "title": "기계설비 성능점검(년 1회)", "fixed": [4], "plan": [], "note": "" },
+        { "id": "elev-self", "title": "승강기 자체점검(월 1회)", "fixed": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "plan": [], "note": "" },
+        { "id": "elev-regular", "title": "승강기 정기검사(년 1회)", "fixed": [12], "plan": [], "note": "" },
+        { "id": "landscape-prune", "title": "조경관리(제조/예조/전정)", "fixed": [3, 4, 6, 7, 9, 10], "plan": [], "note": "" },
+        { "id": "disinfection", "title": "소독(년 3회 이상)", "fixed": [1, 4, 7, 10], "plan": [2, 3, 5, 6, 8, 9, 11, 12], "note": "□추가" },
+        { "id": "kids-disinfect", "title": "어린이놀이시설 소독(분기1회)", "fixed": [1, 4, 7, 10], "plan": [], "note": "" },
+        { "id": "kids-inspect", "title": "어린이놀이시설 정기검사(2년1회)", "fixed": [], "plan": [], "note": "27년10월" },
+        { "id": "water-tank", "title": "저수조 청소(상/하반기)", "fixed": [6, 12], "plan": [], "note": "" },
+        { "id": "water-quality", "title": "수질검사(년 1회)", "fixed": [12], "plan": [7, 8], "note": "□물놀이" }
+      ]
+    },
+    {
+      "id": "self",
+      "name": "자체점검",
+      "items": [
+        { "id": "supervisor-edu", "title": "관리감독자 교육(상/하반기)", "fixed": [4, 10], "plan": [], "note": "무제해8H" },
+        { "id": "safety-edu", "title": "안전보건교육(정기,채용,변경,특별)", "fixed": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "plan": [], "note": "무제해1/2" },
+        { "id": "law-edu", "title": "법정교육(개인정보,성희롱,장애인)", "fixed": [1, 12], "plan": [], "note": "" },
+        { "id": "safety-plan", "title": "안전관리계획서 검토(3년마다)", "fixed": [12], "plan": [], "note": "26년12월" },
+        { "id": "risk-assess", "title": "사업장 위험성 평가(년 1회)", "fixed": [5], "plan": [], "note": "" },
+        { "id": "quarter-safety", "title": "분기 안전진단(분기 1회)", "fixed": [3, 6, 9, 12], "plan": [], "note": "" },
+        { "id": "thaw", "title": "해빙기 진단(2월 또는 3월)", "fixed": [2], "plan": [], "note": "토목" },
+        { "id": "rainy", "title": "우기 진단(6월)", "fixed": [6], "plan": [], "note": "급/배수" },
+        { "id": "winter", "title": "동절기 진단(9월 또는 10월)", "fixed": [10], "plan": [], "note": "동파/제설" },
+        { "id": "fire-drill", "title": "소방 훈련(년 1회 이상)", "fixed": [5], "plan": [], "note": "입주민포함" },
+        { "id": "fire-team-edu", "title": "자위소방대 소방교육(년1회 이상)", "fixed": [4, 11], "plan": [], "note": "소방계획서" },
+        { "id": "fire-walk", "title": "소방 외관점검(월 1회)", "fixed": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "plan": [], "note": "방재의 날" },
+        { "id": "unit-fire", "title": "세대 소방점검(2년내 전체)", "fixed": [4, 5, 6], "plan": [], "note": "2년내 전체" },
+        { "id": "unit-elec", "title": "세대 전기 직무고시", "fixed": [1, 2, 3], "plan": [], "note": "누설전류" },
+        { "id": "mech-maint", "title": "기계설비 유지관리점검(상/하반기)", "fixed": [4, 10], "plan": [11], "note": "□세관작업" },
+        { "id": "tank-hygiene", "title": "저수조 위생점검(월 1회)", "fixed": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "plan": [], "note": "" },
+        { "id": "landscape-care", "title": "조경관리(예조/관수/시비)", "fixed": [3, 4, 5, 8, 9, 10], "plan": [], "note": "" },
+        { "id": "parking", "title": "주차장 일제단속", "fixed": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "plan": [], "note": "" },
+        { "id": "community", "title": "주민공동시설 점검", "fixed": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "plan": [], "note": "제세등기" },
+        { "id": "holiday", "title": "연휴기간 특별활동(청소,방범)", "fixed": [2, 7, 9], "plan": [11], "note": "□트리설치" },
+        { "id": "condenser", "title": "실외기실 갤러리창 점검", "fixed": [6, 12], "plan": [], "note": "동/하절" }
+      ]
+    }
+  ]
+}
