@@ -2,3 +2,6 @@ __pycache__/
 
 # 로고 추출 중간 산출물 (원본 brand/pungkyungchae-scan.jpg 만 커밋)
 brand/_work/
+
+# 카드 합성용 임시 게시물 사진 (원본은 images/ 에 커밋)
+images/tmp/
